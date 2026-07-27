@@ -49,7 +49,7 @@ class DesktopTray {
     tray.on<TrayIconDoubleClickedEvent>((_) => _open());
     tray.isVisible = true;
 
-    _enableAutostart();
+    _removeLinuxAutostartEntry();
   }
 
   void _open() {
@@ -59,17 +59,19 @@ class DesktopTray {
 
   void hideToTray() => _window?.hide();
 
-  void _enableAutostart() {
+  /// Removes the entry created by earlier releases.  Those releases recreated
+  /// it every time the tray initialized, overriding a user's choice in KDE.
+  void _removeLinuxAutostartEntry() {
     try {
-      if (!LaunchAtLogin.isSupported) return;
-      final launch = LaunchAtLogin(
-        id: 'tech.hammerhead.mesh_market',
-        displayName: appName,
-      );
-      launch.setProgram(Platform.resolvedExecutable, const ['--hidden']);
-      if (!launch.isEnabled) launch.enable();
+      if (!Platform.isLinux || !LaunchAtLogin.isSupported) return;
+      final launch = LaunchAtLogin(id: 'tech.hammerhead.mesh_market');
+      try {
+        if (launch.isEnabled) launch.disable();
+      } finally {
+        launch.dispose();
+      }
     } on Object catch (error, stack) {
-      debugPrint('[pm.tray] autostart failed: $error\n$stack');
+      debugPrint('[pm.tray] autostart cleanup failed: $error\n$stack');
     }
   }
 

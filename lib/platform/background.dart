@@ -66,6 +66,10 @@ Future<void> _initBackgroundService({required bool syncInBackground}) async {
     androidConfiguration: AndroidConfiguration(
       onStart: syncBackgroundEntry,
       autoStart: syncInBackground,
+      // A data-sync foreground service must not be launched from BOOT_COMPLETED.
+      // Besides being unnecessary for the app's foreground-sync setting, recent
+      // Android versions reject this launch and report the app as crashed.
+      autoStartOnBoot: false,
       isForegroundMode: true,
       foregroundServiceNotificationId: 888,
       initialNotificationTitle: 'Mesh Market',
