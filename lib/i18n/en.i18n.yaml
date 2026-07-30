@@ -35,11 +35,13 @@ overview:
 
 devices:
   title: Paired devices
+  linkDevice: Link a device
+  linkDeviceHint: QR code, device code, or tap two phones together
   thisDevice: This device
   online: Online
   offline: Offline
   empty: No paired devices
-  emptyHint: Open Pair to connect another device.
+  emptyHint: Link another device to start syncing with it.
   errorLoad: Could not load identity
   errorLoadPeers: Could not load paired devices
   remove: Remove device
@@ -67,7 +69,7 @@ folders:
     other: 'Access: {count} devices'
   notShared: This folder is not shared yet
   noAccess: No access to this folder
-  notSharedHint: Choose a device to start syncing it.
+  notSharedHint: This folder syncs nowhere yet.
   chooseDevices: Choose devices
   localFolder: Local folder
   localAvailable: Available
@@ -77,6 +79,7 @@ folders:
   emptyHint: Add a folder to start syncing across your devices.
   errorLoad: Could not load folders
   scanning: Scanning...
+  upToDate: 'Up to date · {size}'
   folderSize:
     zero: Empty
     one: '{size}'
@@ -107,6 +110,12 @@ folders:
   conflictResolved: Conflict resolved
 
 pair:
+  easiestWay: EASIEST WAY
+  scanSteps: Open Mesh Market there → Devices → Link a device → Scan
+  farApart: Devices are far apart
+  farApartHint: Exchange device codes over the internet
+  scanQr: Scan a QR code
+  scanQrHint: Use the camera on this device
   scanHint: Scan this code on another device
   scanButton: Scan a device
   scanInstruction: Point the camera at another device QR code

@@ -18,6 +18,7 @@ import '../../state/share_controller.dart';
 import '../widgets/conflict_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
+import '../widgets/m3e_options_menu.dart';
 import 'add_folder_screen.dart';
 
 class FoldersScreen extends ConsumerWidget {
@@ -25,6 +26,9 @@ class FoldersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final desktop =
+        MediaQuery.sizeOf(context).width >= expressiveMediumBreakpoint;
+
     return SafeArea(
       top: false,
       child: Column(
@@ -33,18 +37,20 @@ class FoldersScreen extends ConsumerWidget {
           Padding(
             padding: expressiveScreenPadding(context).copyWith(bottom: 8),
             child: ExpressiveReveal(
-              child: Align(
-                alignment:
-                    MediaQuery.sizeOf(context).width >=
-                        expressiveMediumBreakpoint
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
-                child: M3EButton.icon(
-                  onPressed: () => _add(context, ref),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(context.t.folders.add),
-                  size: .md,
-                ),
+              child: Row(
+                children: [
+                  if (desktop)
+                    Text(
+                      context.t.nav.folders,
+                    ).size(32).weight(.w800).padding(right: 20),
+                  const Spacer(),
+                  M3EButton.icon(
+                    onPressed: () => _add(context, ref),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(context.t.folders.add),
+                    size: .md,
+                  ),
+                ],
               ),
             ),
           ),
@@ -189,15 +195,10 @@ class _FolderTile extends ConsumerStatefulWidget {
 }
 
 class _FolderTileState extends ConsumerState<_FolderTile> {
-  bool _scanning = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
-  }
+  bool _scanning = false;
 
   Future<void> _scan() async {
+    if (mounted) setState(() => _scanning = true);
     try {
       await ref.read(foldersProvider.notifier).scan(widget.folder);
     } finally {
@@ -212,7 +213,17 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
     final conflicts =
         ref.watch(folderConflictsProvider(folder.id)).value ?? const [];
     final peers = ref.watch(pairedPeersProvider).value ?? const [];
+    final shared = peers.any((peer) => folder.peerIds.contains(peer.deviceId));
     final colors = context.colors;
+    final exists =
+        ref.watch(folderExistsProvider(folder.localPath)).value ?? false;
+    final scanning = _scanning || size.isLoading;
+    final statusColor = exists
+        ? colors.primaryContainer
+        : colors.errorContainer;
+    final statusForeground = exists
+        ? colors.onPrimaryContainer
+        : colors.onErrorContainer;
 
     return Column(
       crossAxisAlignment: .stretch,
@@ -221,34 +232,22 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
           children: [
             ExpressiveIconContainer(
               icon: Icons.folder_rounded,
-              color: colors.primaryContainer,
-              foregroundColor: colors.onPrimaryContainer,
-              size: 48,
+              color: shared
+                  ? colors.primaryContainer
+                  : colors.tertiaryContainer,
+              foregroundColor: shared
+                  ? colors.onPrimaryContainer
+                  : colors.onTertiaryContainer,
+              size: 52,
               radius: 18,
             ).padding(right: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  Row(
-                    children: [
-                      _statusDot(
-                        context,
-                        ref
-                                .watch(folderExistsProvider(folder.localPath))
-                                .value ??
-                            false,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(folder.label)
-                            .size(16)
-                            .weight(.w700)
-                            .maxLines(1)
-                            .overflow(.ellipsis),
-                      ),
-                    ],
-                  ),
+                  Text(
+                    folder.label,
+                  ).size(17).weight(.w800).maxLines(1).overflow(.ellipsis),
                   Text(folder.localPath)
                       .size(12)
                       .color(colors.onSurfaceVariant)
@@ -262,97 +261,102 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
               onPressed: () => _openFolder(context, folder),
               icon: const Icon(Icons.folder_open_rounded),
             ),
-            IconButton(
-              tooltip: context.t.folders.manageAccess,
-              onPressed: () => showFolderAccessSheet(context, folder),
-              icon: const Icon(Icons.group_rounded),
+            M3EOptionsMenu(
+              tooltip: context.t.activity.options,
+              actions: [
+                M3EMenuAction(
+                  icon: Icons.sync_rounded,
+                  label: context.t.folders.scan,
+                  onSelected: _scan,
+                ),
+                M3EMenuAction(
+                  icon: Icons.group_rounded,
+                  label: context.t.folders.manageAccess,
+                  onSelected: () => showFolderAccessSheet(context, folder),
+                ),
+                if (widget.showRemove)
+                  M3EMenuAction(
+                    icon: Icons.delete_outline_rounded,
+                    label: context.t.folders.remove,
+                    onSelected: widget.onRemove,
+                    destructive: true,
+                  ),
+              ],
             ),
-            if (widget.showRemove)
-              IconButton(
-                tooltip: context.t.folders.remove,
-                onPressed: widget.onRemove,
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
           ],
         ),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.insert_drive_file_rounded,
-                size: 16,
-                color: colors.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ExpressiveSwitcher(
-                  child: (_scanning || size.isLoading)
-                      ? Row(
-                          key: const ValueKey('folder-scanning'),
-                          mainAxisSize: .min,
-                          children: [
-                            const ExpressiveLoadingIndicator(
-                              constraints: BoxConstraints.tightFor(
-                                width: 18,
-                                height: 18,
+        if (shared) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: scanning ? colors.secondaryContainer : statusColor,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  scanning
+                      ? Icons.sync_rounded
+                      : exists
+                      ? Icons.check_circle_rounded
+                      : Icons.error_rounded,
+                  size: 20,
+                  color: scanning
+                      ? colors.onSecondaryContainer
+                      : statusForeground,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ExpressiveSwitcher(
+                    child: scanning
+                        ? Row(
+                            key: const ValueKey('folder-scanning'),
+                            mainAxisSize: .min,
+                            children: [
+                              const ExpressiveLoadingIndicator(
+                                constraints: BoxConstraints.tightFor(
+                                  width: 18,
+                                  height: 18,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(context.t.folders.scanning)
-                                .size(13)
-                                .weight(.w600)
-                                .color(colors.onSurfaceVariant),
-                          ],
-                        )
-                      : Text(
-                          size.when(
-                            data: (n) {
-                              final formatted = n == 0
-                                  ? context.t.folders.folderSize(n: 0, size: '')
-                                  : context.t.folders.folderSize(
-                                      n: 1,
-                                      size: formatBytes(n, [
-                                        'B',
-                                        'KB',
-                                        'MB',
-                                        'GB',
-                                        'TB',
-                                      ]),
-                                    );
-                              return formatted;
-                            },
-                            loading: () => context.t.folders.scanning,
-                            error: (_, _) => '-',
-                          ),
-                          key: ValueKey('folder-size-${size.value}'),
-                        ).size(13).weight(.w600).color(colors.onSurfaceVariant),
+                              const SizedBox(width: 10),
+                              Text(context.t.folders.scanning)
+                                  .size(13)
+                                  .weight(.w800)
+                                  .color(colors.onSecondaryContainer),
+                            ],
+                          )
+                        : Text(
+                            exists
+                                ? size.when(
+                                    data: (n) => context.t.folders.upToDate(
+                                      size: n == 0
+                                          ? context.t.folders.folderSize(
+                                              n: 0,
+                                              size: '',
+                                            )
+                                          : formatBytes(n, [
+                                              'B',
+                                              'KB',
+                                              'MB',
+                                              'GB',
+                                              'TB',
+                                            ]),
+                                    ),
+                                    loading: () => context.t.folders.scanning,
+                                    error: (_, _) => '-',
+                                  )
+                                : context.t.folders.localMissing,
+                            key: ValueKey('folder-size-${size.value}'),
+                          ).size(13).weight(.w800).color(statusForeground),
+                  ),
                 ),
-              ),
-              M3EButton(
-                onPressed: () async {
-                  await ref.read(foldersProvider.notifier).scan(folder);
-                },
-                style: .tonal,
-                size: .sm,
-                child: Row(
-                  mainAxisSize: .min,
-                  children: [
-                    const Icon(Icons.sync_rounded, size: 16),
-                    const SizedBox(width: 6),
-                    Text(context.t.folders.scan),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
+        ],
         _FolderAccessSummary(
           folder: folder,
           peers: peers,
@@ -474,16 +478,23 @@ class _FolderAccessSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          M3EButton(
-            onPressed: onManage,
-            style: shared ? .tonal : .filled,
-            size: .sm,
-            child: Text(
-              shared
-                  ? context.t.folders.manageAccess
-                  : context.t.folders.chooseDevices,
+          if (shared)
+            M3EButton(
+              onPressed: onManage,
+              style: .tonal,
+              size: .sm,
+              child: Text(context.t.folders.manageAccess),
+            )
+          else
+            M3EButton(
+              onPressed: onManage,
+              size: M3EButtonSize.custom(height: 38, hPadding: 16),
+              decoration: M3EButtonDecoration.styleFrom(
+                backgroundColor: colors.onTertiaryContainer,
+                foregroundColor: colors.tertiaryContainer,
+              ),
+              child: Text(context.t.folders.chooseDevices),
             ),
-          ),
         ],
       ),
     );
@@ -499,6 +510,10 @@ class _DesktopFolderGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final peerIds = {
+          for (final peer in ref.watch(pairedPeersProvider).value ?? const [])
+            peer.deviceId,
+        };
         final padding = expressiveScreenPadding(context).copyWith(top: 0);
         const gap = 16.0;
         final available = _desktopGridAvailable(constraints.maxWidth, padding);
@@ -520,16 +535,22 @@ class _DesktopFolderGrid extends ConsumerWidget {
                   for (final folder in folders)
                     SizedBox(
                       width: tileWidth,
-                      child: ExpressivePanel(
-                        padding: const EdgeInsets.all(20),
-                        child: _FolderTile(
-                          folder: folder,
-                          showRemove: true,
-                          onRemove: () async {
-                            await ref
-                                .read(foldersProvider.notifier)
-                                .remove(folder.id);
-                          },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 228),
+                        child: ExpressivePanel(
+                          padding: const EdgeInsets.all(20),
+                          borderColor: folder.peerIds.any(peerIds.contains)
+                              ? null
+                              : context.colors.tertiary,
+                          child: _FolderTile(
+                            folder: folder,
+                            showRemove: true,
+                            onRemove: () async {
+                              await ref
+                                  .read(foldersProvider.notifier)
+                                  .remove(folder.id);
+                            },
+                          ),
                         ),
                       ),
                     ),
@@ -556,23 +577,8 @@ int _desktopGridColumns(double available) {
 }
 
 double _desktopGridWidth(double maxWidth, EdgeInsets padding) {
-  const maxTileWidth = 420.0;
-  const gap = 16.0;
-  final available = _desktopGridAvailable(maxWidth, padding);
-  if (available == 0) return 0;
-  final columns = _desktopGridColumns(available);
-  final preferred = columns * maxTileWidth + (columns - 1) * gap;
-  return preferred <= available ? preferred : available;
+  return _desktopGridAvailable(maxWidth, padding);
 }
-
-Widget _statusDot(BuildContext context, bool ok) => Container(
-  width: 10,
-  height: 10,
-  decoration: BoxDecoration(
-    shape: BoxShape.circle,
-    color: ok ? const Color(0xFF34A853) : context.colors.error,
-  ),
-);
 
 void showFolderAccessSheet(BuildContext context, FolderConfig folder) {
   if (context.width >= expressiveCompactBreakpoint) {

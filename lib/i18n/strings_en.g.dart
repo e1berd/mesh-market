@@ -177,6 +177,12 @@ class Translations$devices$en {
 	/// en: 'Paired devices'
 	String get title => 'Paired devices';
 
+	/// en: 'Link a device'
+	String get linkDevice => 'Link a device';
+
+	/// en: 'QR code, device code, or tap two phones together'
+	String get linkDeviceHint => 'QR code, device code, or tap two phones together';
+
 	/// en: 'This device'
 	String get thisDevice => 'This device';
 
@@ -189,8 +195,8 @@ class Translations$devices$en {
 	/// en: 'No paired devices'
 	String get empty => 'No paired devices';
 
-	/// en: 'Open Pair to connect another device.'
-	String get emptyHint => 'Open Pair to connect another device.';
+	/// en: 'Link another device to start syncing with it.'
+	String get emptyHint => 'Link another device to start syncing with it.';
 
 	/// en: 'Could not load identity'
 	String get errorLoad => 'Could not load identity';
@@ -266,8 +272,8 @@ class Translations$folders$en {
 	/// en: 'No access to this folder'
 	String get noAccess => 'No access to this folder';
 
-	/// en: 'Choose a device to start syncing it.'
-	String get notSharedHint => 'Choose a device to start syncing it.';
+	/// en: 'This folder syncs nowhere yet.'
+	String get notSharedHint => 'This folder syncs nowhere yet.';
 
 	/// en: 'Choose devices'
 	String get chooseDevices => 'Choose devices';
@@ -295,6 +301,9 @@ class Translations$folders$en {
 
 	/// en: 'Scanning...'
 	String get scanning => 'Scanning...';
+
+	/// en: 'Up to date · {size}'
+	String upToDate({required Object size}) => 'Up to date · ${size}';
 
 	/// en: '(zero) {Empty} (one) {{size}} (other) {{size}}'
 	String folderSize({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -380,6 +389,24 @@ class Translations$pair$en {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+
+	/// en: 'EASIEST WAY'
+	String get easiestWay => 'EASIEST WAY';
+
+	/// en: 'Open Mesh Market there → Devices → Link a device → Scan'
+	String get scanSteps => 'Open Mesh Market there → Devices → Link a device → Scan';
+
+	/// en: 'Devices are far apart'
+	String get farApart => 'Devices are far apart';
+
+	/// en: 'Exchange device codes over the internet'
+	String get farApartHint => 'Exchange device codes over the internet';
+
+	/// en: 'Scan a QR code'
+	String get scanQr => 'Scan a QR code';
+
+	/// en: 'Use the camera on this device'
+	String get scanQrHint => 'Use the camera on this device';
 
 	/// en: 'Scan this code on another device'
 	String get scanHint => 'Scan this code on another device';
@@ -971,11 +998,13 @@ extension on Translations {
 			'overview.noFolders' => 'Add a folder to start syncing files between your devices.',
 			'overview.noEvents' => 'Your recent sync activity will appear here.',
 			'devices.title' => 'Paired devices',
+			'devices.linkDevice' => 'Link a device',
+			'devices.linkDeviceHint' => 'QR code, device code, or tap two phones together',
 			'devices.thisDevice' => 'This device',
 			'devices.online' => 'Online',
 			'devices.offline' => 'Offline',
 			'devices.empty' => 'No paired devices',
-			'devices.emptyHint' => 'Open Pair to connect another device.',
+			'devices.emptyHint' => 'Link another device to start syncing with it.',
 			'devices.errorLoad' => 'Could not load identity',
 			'devices.errorLoadPeers' => 'Could not load paired devices',
 			'devices.remove' => 'Remove device',
@@ -995,7 +1024,7 @@ extension on Translations {
 			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Shared with no devices', one: 'Access: ${count} device', other: 'Access: ${count} devices', ),
 			'folders.notShared' => 'This folder is not shared yet',
 			'folders.noAccess' => 'No access to this folder',
-			'folders.notSharedHint' => 'Choose a device to start syncing it.',
+			'folders.notSharedHint' => 'This folder syncs nowhere yet.',
 			'folders.chooseDevices' => 'Choose devices',
 			'folders.localFolder' => 'Local folder',
 			'folders.localAvailable' => 'Available',
@@ -1005,6 +1034,7 @@ extension on Translations {
 			'folders.emptyHint' => 'Add a folder to start syncing across your devices.',
 			'folders.errorLoad' => 'Could not load folders',
 			'folders.scanning' => 'Scanning...',
+			'folders.upToDate' => ({required Object size}) => 'Up to date · ${size}',
 			'folders.folderSize' => ({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Empty', one: '${size}', other: '${size}', ), 
 			'folders.scan' => 'Scan',
 			'folders.scanned' => ({required Object count}) => 'Scanned ${count} files',
@@ -1028,6 +1058,12 @@ extension on Translations {
 			'folders.conflictUseIncoming' => 'Use incoming',
 			'folders.conflictNoPreview' => 'Text preview is unavailable for this file',
 			'folders.conflictResolved' => 'Conflict resolved',
+			'pair.easiestWay' => 'EASIEST WAY',
+			'pair.scanSteps' => 'Open Mesh Market there → Devices → Link a device → Scan',
+			'pair.farApart' => 'Devices are far apart',
+			'pair.farApartHint' => 'Exchange device codes over the internet',
+			'pair.scanQr' => 'Scan a QR code',
+			'pair.scanQrHint' => 'Use the camera on this device',
 			'pair.scanHint' => 'Scan this code on another device',
 			'pair.scanButton' => 'Scan a device',
 			'pair.scanInstruction' => 'Point the camera at another device QR code',

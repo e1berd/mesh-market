@@ -29,7 +29,9 @@ import '../widgets/remote_code_field.dart';
 const _gap = 16.0;
 
 class PairScreen extends ConsumerStatefulWidget {
-  const PairScreen({super.key});
+  const PairScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<PairScreen> createState() => _PairScreenState();
@@ -37,6 +39,7 @@ class PairScreen extends ConsumerStatefulWidget {
 
 class _PairScreenState extends ConsumerState<PairScreen> {
   bool _revealed = false;
+  bool _remoteExpanded = false;
   bool _scanning = false;
   bool _nfcHolding = false;
   String? _passiveNfcKey;
@@ -128,38 +131,56 @@ class _PairScreenState extends ConsumerState<PairScreen> {
 
   Widget _body(BuildContext context, DeviceIdentity device, String deviceName) {
     if (context.width >= expressiveMediumBreakpoint) {
-      return ExpressiveResponsiveCenter(
-        key: const ValueKey('pair-data'),
-        maxWidth: 1180,
-        padding: expressiveScreenPadding(context).copyWith(bottom: 16),
-        child: Row(
-          crossAxisAlignment: .stretch,
-          children: [
-            Expanded(
-              child: Column(
+      return Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Padding(
+            padding: expressiveScreenPadding(context).copyWith(bottom: 8),
+            child: _header(context),
+          ),
+          Expanded(
+            child: Padding(
+              key: const ValueKey('pair-data'),
+              padding: expressiveScreenPadding(
+                context,
+              ).copyWith(top: 8, bottom: 16),
+              child: Row(
                 crossAxisAlignment: .stretch,
-                spacing: _gap,
                 children: [
                   Expanded(
-                    child: _qrCard(context, device, deviceName, fill: true),
+                    child: Column(
+                      crossAxisAlignment: .stretch,
+                      spacing: _gap,
+                      children: [
+                        Expanded(
+                          child: _qrCard(
+                            context,
+                            device,
+                            deviceName,
+                            selfId: device.id,
+                            fill: true,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  _yourCode(context, device.id),
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: .stretch,
+                      spacing: _gap,
+                      children: [
+                        _remote(context, device.id, compact: false),
+                        Expanded(child: _nearbyCard(context, device.id)),
+                        _scanActionCard(context, device.id),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: _gap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: .stretch,
-                spacing: _gap,
-                children: [
-                  _remote(context, device.id),
-                  Expanded(child: _nearbyCard(context, device.id)),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
@@ -170,11 +191,10 @@ class _PairScreenState extends ConsumerState<PairScreen> {
         crossAxisAlignment: .stretch,
         spacing: _gap,
         children: [
-          _qrCard(context, device, deviceName, fill: false),
-          _yourCode(context, device.id),
-          _remote(context, device.id),
-          _scanButton(context, device.id),
+          _header(context, compact: true),
+          _qrCard(context, device, deviceName, selfId: device.id, fill: false),
           _nfcButton(context, PairingPayload.ofDevice(device, deviceName)),
+          _remote(context, device.id, compact: true),
           _nearbySection(context, device.id),
         ],
       ),
@@ -187,6 +207,34 @@ class _PairScreenState extends ConsumerState<PairScreen> {
     child: child,
   );
 
+  Widget _header(BuildContext context, {bool compact = false}) => Row(
+    children: [
+      IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed:
+            widget.onBack ??
+            (Navigator.of(context).canPop()
+                ? () => Navigator.of(context).pop()
+                : null),
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+      const SizedBox(width: 8),
+      Text(context.t.devices.linkDevice).size(compact ? 22 : 28).weight(.w800),
+    ],
+  );
+
+  Widget _primaryCard(BuildContext context, Widget child) {
+    final colors = context.colors;
+    return ExpressiveSpringContainer(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(32),
+      ),
+      child: child,
+    );
+  }
+
   Widget _sectionTitle(BuildContext context, String title) => Text(
     title,
   ).size(13).weight(.w800).letterSpacing(.5).color(context.colors.primary);
@@ -195,37 +243,80 @@ class _PairScreenState extends ConsumerState<PairScreen> {
     BuildContext context,
     DeviceIdentity device,
     String deviceName, {
+    required String selfId,
     required bool fill,
   }) {
     final colors = context.colors;
     final data = PairingPayload.ofDevice(device, deviceName).encode();
     final square = _qrSquare(context, data, fill: fill);
     return ExpressiveReveal(
-      child: _card(
+      child: _primaryCard(
         context,
         Column(
           crossAxisAlignment: .stretch,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton.filledTonal(
-                tooltip: context.t.pair.fullscreen,
-                onPressed: () => _showFullscreen(context, data),
-                icon: const Icon(Icons.fullscreen_rounded),
+            if (fill)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.onPrimaryContainer.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(
+                    context.t.pair.easiestWay,
+                  ).size(11).weight(.w800).color(colors.onPrimaryContainer),
+                ).padding(bottom: 16),
               ),
-            ),
-            const SizedBox(height: 12),
             if (fill) Expanded(child: square) else square,
             const SizedBox(height: 18),
-            Text(
-              context.t.pair.scanHint,
-            ).size(17).weight(.w800).color(colors.onSurface).align(.center),
-            Text(deviceName)
+            Text(context.t.pair.scanHint)
+                .size(17)
+                .weight(.w800)
+                .color(colors.onPrimaryContainer)
+                .align(.center),
+            Text(context.t.pair.scanSteps)
                 .size(13)
-                .weight(.w600)
-                .color(colors.onSurfaceVariant)
+                .color(colors.onPrimaryContainer.withValues(alpha: .82))
                 .align(.center)
                 .padding(top: 6),
+            if (!fill) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: M3EButton(
+                      onPressed: () => _showFullscreen(context, data),
+                      style: M3EButtonStyle.tonal,
+                      size: .sm,
+                      decoration: M3EButtonDecoration.styleFrom(
+                        backgroundColor: colors.onPrimaryContainer.withValues(
+                          alpha: .14,
+                        ),
+                        foregroundColor: colors.onPrimaryContainer,
+                      ),
+                      child: Text(context.t.pair.fullscreen),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: M3EButton(
+                      onPressed: () => _scan(context, selfId),
+                      size: .sm,
+                      decoration: M3EButtonDecoration.styleFrom(
+                        backgroundColor: colors.onPrimaryContainer,
+                        foregroundColor: colors.primaryContainer,
+                      ),
+                      child: Text(context.t.pair.scanQr),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -311,91 +402,110 @@ class _PairScreenState extends ConsumerState<PairScreen> {
     );
   }
 
-  Widget _yourCode(BuildContext context, String code) {
+  Widget _remote(BuildContext context, String selfId, {required bool compact}) {
     final colors = context.colors;
+    final expanded = !compact || _remoteExpanded;
+
     return ExpressiveReveal(
       child: _card(
         context,
         Column(
-          crossAxisAlignment: .start,
+          crossAxisAlignment: .stretch,
           children: [
-            _sectionTitle(context, context.t.pair.yourCodeTitle),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: compact
+                    ? () => setState(() => _remoteExpanded = !_remoteExpanded)
+                    : null,
+                child: Row(
+                  children: [
+                    ExpressiveIconContainer(
+                      icon: Icons.public_rounded,
+                      color: colors.surfaceContainerHighest,
+                      foregroundColor: colors.onSurfaceVariant,
+                      size: 52,
+                      radius: 18,
+                    ).padding(right: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        children: [
+                          Text(context.t.pair.farApart).size(16).weight(.w800),
+                          Text(
+                            context.t.pair.farApartHint,
+                          ).size(12).color(colors.onSurfaceVariant),
+                        ],
+                      ),
+                    ),
+                    if (compact)
+                      Icon(
+                        expanded
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        color: colors.onSurfaceVariant,
+                      ),
+                  ],
+                ),
               ),
-              child: Text(_revealed ? code : _mask(code))
-                  .size(15)
-                  .weight(.w600)
-                  .font('monospace')
-                  .color(colors.onSurface)
-                  .maxLines(1)
-                  .overflow(.ellipsis),
             ),
-            const SizedBox(height: 8),
-            Text(
-              context.t.pair.yourCodeHint,
-            ).size(12).color(colors.onSurfaceVariant),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                M3EButton.icon(
-                  onPressed: () => setState(() => _revealed = !_revealed),
-                  icon: Icon(
-                    _revealed
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                  ),
-                  label: Text(
-                    _revealed
-                        ? context.t.pair.hideCode
-                        : context.t.pair.showCode,
-                  ),
-                  style: M3EButtonStyle.text,
-                  size: .sm,
+            if (expanded) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
-                const SizedBox(width: 8),
-                M3EButton.icon(
-                  onPressed: () => _copy(context, code),
-                  icon: const Icon(Icons.copy_rounded),
-                  label: Text(context.t.pair.copyCode),
-                  style: M3EButtonStyle.text,
-                  size: .sm,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(18),
                 ),
-              ],
-            ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(_revealed ? selfId : _mask(selfId))
+                          .size(13)
+                          .weight(.w600)
+                          .font('monospace')
+                          .overflow(.ellipsis),
+                    ),
+                    IconButton(
+                      tooltip: _revealed
+                          ? context.t.pair.hideCode
+                          : context.t.pair.showCode,
+                      onPressed: () => setState(() => _revealed = !_revealed),
+                      icon: Icon(
+                        _revealed
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.t.pair.copyCode,
+                      onPressed: () => _copy(context, selfId),
+                      icon: const Icon(Icons.copy_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              RemoteCodeField(
+                hint: context.t.pair.remoteCodeHint,
+                action: context.t.pair.pairAction,
+                validator: (code) {
+                  if (code.isEmpty) return context.t.pair.codeEmpty;
+                  if (code == selfId) return context.t.pair.selfPairError;
+                  return null;
+                },
+                onSubmit: (code) => _pairByCode(context, code),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
-
-  Widget _remote(BuildContext context, String selfId) => ExpressiveReveal(
-    child: _card(
-      context,
-      Column(
-        crossAxisAlignment: .start,
-        children: [
-          _sectionTitle(context, context.t.pair.remoteCodeTitle),
-          const SizedBox(height: 14),
-          RemoteCodeField(
-            hint: context.t.pair.remoteCodeHint,
-            action: context.t.pair.pairAction,
-            validator: (code) {
-              if (code.isEmpty) return context.t.pair.codeEmpty;
-              if (code == selfId) return context.t.pair.selfPairError;
-              return null;
-            },
-            onSubmit: (code) => _pairByCode(context, code),
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _nearbyCard(BuildContext context, String selfId) {
     final candidates = _candidates(selfId);
@@ -553,13 +663,43 @@ class _PairScreenState extends ConsumerState<PairScreen> {
     ),
   );
 
-  Widget _scanButton(BuildContext context, String selfId) => M3EButton.icon(
-    onPressed: () => _scan(context, selfId),
-    icon: const Icon(Icons.qr_code_scanner_rounded),
-    label: Text(context.t.pair.scanButton),
-    style: M3EButtonStyle.outlined,
-    size: .md,
-  );
+  Widget _scanActionCard(BuildContext context, String selfId) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _scan(context, selfId),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              ExpressiveIconContainer(
+                icon: Icons.qr_code_scanner_rounded,
+                color: colors.secondaryContainer,
+                foregroundColor: colors.onSecondaryContainer,
+                size: 52,
+                radius: 18,
+              ).padding(right: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Text(context.t.pair.scanQr).size(16).weight(.w800),
+                    Text(
+                      context.t.pair.scanQrHint,
+                    ).size(12).color(colors.onSurfaceVariant),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _nfcButton(BuildContext context, PairingPayload self) {
     final support = ref.watch(transportSupportProvider).value;

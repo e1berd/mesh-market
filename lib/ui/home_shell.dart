@@ -75,7 +75,7 @@ List<_Destination> _destinations(
     Icons.devices_rounded,
     t.nav.devices,
     t.navShort.devices,
-    DevicesScreen(),
+    DevicesScreen(onLinkDevice: onLinkDevice),
   ),
   _Destination(
     Icons.sync_outlined,
@@ -102,10 +102,14 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
+  bool _showPair = false;
   final _handledShares = <IncomingShare>{};
   final _handledPairs = <IncomingPair>{};
 
-  void _select(int next) => setState(() => _index = next);
+  void _select(int next) => setState(() {
+    _index = next;
+    _showPair = false;
+  });
 
   Future<void> _addFolder() async {
     if (!await ensureStorageAccess()) {
@@ -220,7 +224,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
     });
 
-    void linkDevice() => context.push(const PairScreen());
+    void linkDevice() {
+      if (context.width >= 720) {
+        setState(() {
+          _index = 2;
+          _showPair = true;
+        });
+      } else {
+        context.push(Scaffold(body: const PairScreen()));
+      }
+    }
 
     void syncNow() => ref.read(configProvider.notifier).setSyncNow(true);
     final destinations = _destinations(
@@ -237,6 +250,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       length: destinations.length,
       itemBuilder: (i) => destinations[i].screen,
     );
+    final content = _showPair
+        ? PairScreen(onBack: () => setState(() => _showPair = false))
+        : pages;
 
     if (context.width >= 720) {
       return Scaffold().body(
@@ -251,35 +267,36 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             Expanded(
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            active.titleLabel,
-                          ).size(28).weight(.w800).letterSpacing(0),
-                        ),
-                        if (_index == 0) ...[
-                          M3EButton.icon(
-                            onPressed: _addFolder,
-                            icon: const Icon(Icons.create_new_folder_rounded),
-                            label: Text(context.t.overview.addFolder),
-                            size: .md,
+                  if (!_showPair)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              active.titleLabel,
+                            ).size(28).weight(.w800).letterSpacing(0),
                           ),
-                          const SizedBox(width: 10),
-                          M3EButton.icon(
-                            onPressed: linkDevice,
-                            icon: const Icon(Icons.add_link_rounded),
-                            label: Text(context.t.overview.linkDevice),
-                            style: .tonal,
-                            size: .md,
-                          ),
+                          if (_index == 0) ...[
+                            M3EButton.icon(
+                              onPressed: _addFolder,
+                              icon: const Icon(Icons.create_new_folder_rounded),
+                              label: Text(context.t.overview.addFolder),
+                              size: .md,
+                            ),
+                            const SizedBox(width: 10),
+                            M3EButton.icon(
+                              onPressed: linkDevice,
+                              icon: const Icon(Icons.add_link_rounded),
+                              label: Text(context.t.overview.linkDevice),
+                              style: .tonal,
+                              size: .md,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  Expanded(child: pages),
+                  Expanded(child: content),
                 ],
               ),
             ),
@@ -289,18 +306,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
 
     return Scaffold()
-        .appBar(
-          AppBar(
-            title: Text(active.titleLabel).weight(.w800),
-            actions: [
-              if (_index == 0)
-                IconButton(
-                  icon: const Icon(Icons.person_outline_rounded),
-                  onPressed: () {},
-                ),
-            ],
-          ),
-        )
+        .appBar(AppBar(title: Text(active.titleLabel).weight(.w800)))
         .body(pages)
         .bottomNavigation(
           NavigationBar(

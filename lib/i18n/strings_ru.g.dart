@@ -114,11 +114,13 @@ class _Translations$devices$ru implements Translations$devices$en {
 
 	// Translations
 	@override String get title => 'Связанные устройства';
+	@override String get linkDevice => 'Связать устройство';
+	@override String get linkDeviceHint => 'QR-код, код устройства или приложите два телефона';
 	@override String get thisDevice => 'Это устройство';
 	@override String get online => 'В сети';
 	@override String get offline => 'Не в сети';
 	@override String get empty => 'Нет связанных устройств';
-	@override String get emptyHint => 'Откройте «Связь», чтобы подключить другое устройство.';
+	@override String get emptyHint => 'Свяжите другое устройство, чтобы начать синхронизацию.';
 	@override String get errorLoad => 'Не удалось загрузить данные устройства';
 	@override String get errorLoadPeers => 'Не удалось загрузить связанные устройства';
 	@override String get remove => 'Удалить устройство';
@@ -159,7 +161,7 @@ class _Translations$folders$ru implements Translations$folders$en {
 	);
 	@override String get notShared => 'Пока ни с кем не расшарена';
 	@override String get noAccess => 'Нет доступа к этой папке';
-	@override String get notSharedHint => 'Выберите устройство, чтобы начать синхронизацию.';
+	@override String get notSharedHint => 'Пока эта папка никуда не синхронизируется.';
 	@override String get chooseDevices => 'Выбрать устройства';
 	@override String get localFolder => 'Локальная папка';
 	@override String get localAvailable => 'Доступна';
@@ -169,6 +171,7 @@ class _Translations$folders$ru implements Translations$folders$en {
 	@override String get emptyHint => 'Добавьте папку для синхронизации между устройствами.';
 	@override String get errorLoad => 'Не удалось загрузить папки';
 	@override String get scanning => 'Сканирование...';
+	@override String upToDate({required Object size}) => 'Актуальна · ${size}';
 	@override String folderSize({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
 		zero: 'Пусто',
 		one: '${size}',
@@ -212,6 +215,12 @@ class _Translations$pair$ru implements Translations$pair$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get easiestWay => 'САМЫЙ ПРОСТОЙ СПОСОБ';
+	@override String get scanSteps => 'Откройте там Mesh Market → Устройства → Связать → Сканировать';
+	@override String get farApart => 'Устройства далеко друг от друга';
+	@override String get farApartHint => 'Обменяйтесь кодами устройств через интернет';
+	@override String get scanQr => 'Отсканировать QR-код';
+	@override String get scanQrHint => 'Использовать камеру этого устройства';
 	@override String get scanHint => 'Отсканируйте этот код на другом устройстве';
 	@override String get scanButton => 'Сканировать устройство';
 	@override String get scanInstruction => 'Направьте камеру на QR-код другого устройства';
@@ -471,11 +480,13 @@ extension on TranslationsRu {
 			'overview.noFolders' => 'Добавьте папку, чтобы синхронизировать файлы между устройствами.',
 			'overview.noEvents' => 'Здесь появятся последние события синхронизации.',
 			'devices.title' => 'Связанные устройства',
+			'devices.linkDevice' => 'Связать устройство',
+			'devices.linkDeviceHint' => 'QR-код, код устройства или приложите два телефона',
 			'devices.thisDevice' => 'Это устройство',
 			'devices.online' => 'В сети',
 			'devices.offline' => 'Не в сети',
 			'devices.empty' => 'Нет связанных устройств',
-			'devices.emptyHint' => 'Откройте «Связь», чтобы подключить другое устройство.',
+			'devices.emptyHint' => 'Свяжите другое устройство, чтобы начать синхронизацию.',
 			'devices.errorLoad' => 'Не удалось загрузить данные устройства',
 			'devices.errorLoadPeers' => 'Не удалось загрузить связанные устройства',
 			'devices.remove' => 'Удалить устройство',
@@ -495,7 +506,7 @@ extension on TranslationsRu {
 			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пока ни с кем не синхронизируется', one: 'Доступ: ${count} устройство', few: 'Доступ: ${count} устройства', many: 'Доступ: ${count} устройств', other: 'Доступ: ${count} устройств', ),
 			'folders.notShared' => 'Пока ни с кем не расшарена',
 			'folders.noAccess' => 'Нет доступа к этой папке',
-			'folders.notSharedHint' => 'Выберите устройство, чтобы начать синхронизацию.',
+			'folders.notSharedHint' => 'Пока эта папка никуда не синхронизируется.',
 			'folders.chooseDevices' => 'Выбрать устройства',
 			'folders.localFolder' => 'Локальная папка',
 			'folders.localAvailable' => 'Доступна',
@@ -505,6 +516,7 @@ extension on TranslationsRu {
 			'folders.emptyHint' => 'Добавьте папку для синхронизации между устройствами.',
 			'folders.errorLoad' => 'Не удалось загрузить папки',
 			'folders.scanning' => 'Сканирование...',
+			'folders.upToDate' => ({required Object size}) => 'Актуальна · ${size}',
 			'folders.folderSize' => ({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пусто', one: '${size}', few: '${size}', many: '${size}', other: '${size}', ), 
 			'folders.scan' => 'Сканировать',
 			'folders.scanned' => ({required Object count}) => 'Просканировано файлов: ${count}',
@@ -528,6 +540,12 @@ extension on TranslationsRu {
 			'folders.conflictUseIncoming' => 'Принять входящий',
 			'folders.conflictNoPreview' => 'Текстовый предпросмотр для этого файла недоступен',
 			'folders.conflictResolved' => 'Конфликт разрешён',
+			'pair.easiestWay' => 'САМЫЙ ПРОСТОЙ СПОСОБ',
+			'pair.scanSteps' => 'Откройте там Mesh Market → Устройства → Связать → Сканировать',
+			'pair.farApart' => 'Устройства далеко друг от друга',
+			'pair.farApartHint' => 'Обменяйтесь кодами устройств через интернет',
+			'pair.scanQr' => 'Отсканировать QR-код',
+			'pair.scanQrHint' => 'Использовать камеру этого устройства',
 			'pair.scanHint' => 'Отсканируйте этот код на другом устройстве',
 			'pair.scanButton' => 'Сканировать устройство',
 			'pair.scanInstruction' => 'Направьте камеру на QR-код другого устройства',

@@ -12,10 +12,21 @@ import '../widgets/delete_swipe.dart';
 import '../widgets/device_sync_indicator.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
-import '../widgets/storage_summary.dart';
+import '../widgets/m3e_options_menu.dart';
+import 'pair_screen.dart';
 
 class DevicesScreen extends ConsumerWidget {
-  const DevicesScreen({super.key});
+  const DevicesScreen({super.key, this.onLinkDevice});
+
+  final VoidCallback? onLinkDevice;
+
+  void _openPair(BuildContext context) {
+    if (onLinkDevice != null) {
+      onLinkDevice!();
+      return;
+    }
+    context.push(Scaffold(body: const PairScreen()));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +53,11 @@ class DevicesScreen extends ConsumerWidget {
             if (MediaQuery.sizeOf(context).width >=
                 expressiveMediumBreakpoint) {
               return SizedBox.expand(
-                child: _DesktopDevicesLayout(name: name, peers: peers),
+                child: _DesktopDevicesLayout(
+                  name: name,
+                  peers: peers,
+                  onLinkDevice: () => _openPair(context),
+                ),
               );
             }
 
@@ -50,31 +65,29 @@ class DevicesScreen extends ConsumerWidget {
               key: const ValueKey('identity-data'),
               crossAxisAlignment: .stretch,
               children: [
-                ExpressiveResponsiveCenter(
-                  maxWidth: 1180,
+                Text(context.t.nav.devices)
+                    .size(28)
+                    .weight(.w800)
+                    .padding(
+                      left: expressiveScreenPadding(context).left,
+                      top: expressiveScreenPadding(context).top,
+                      right: expressiveScreenPadding(context).right,
+                      bottom: 14,
+                    ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: expressiveScreenPadding(context).left,
+                  ),
+                  child: ExpressiveReveal(child: _thisDevice(context, name)),
+                ),
+                Padding(
                   padding: EdgeInsets.fromLTRB(
                     expressiveScreenPadding(context).left,
-                    expressiveScreenPadding(context).top,
+                    14,
                     expressiveScreenPadding(context).right,
                     0,
                   ),
-                  child: const ExpressiveReveal(child: StorageSummary()),
-                ),
-                ExpressiveResponsiveCenter(
-                  maxWidth: 1180,
-                  padding: const EdgeInsets.only(top: 12),
-                  child: ExpressiveReveal(
-                    child: M3ECardList(
-                      itemCount: 1,
-                      itemBuilder: (ctx, i) => _thisDevice(context, name),
-                      outerRadius: expressiveListOuterRadius,
-                      innerRadius: expressiveListInnerRadius,
-                      gap: expressiveListGap,
-                      color: colors.surfaceContainerHigh,
-                      padding: expressiveListPadding,
-                      margin: expressiveListMargin,
-                    ),
-                  ),
+                  child: ExpressiveReveal(child: _linkDeviceCard(context)),
                 ),
                 ExpressiveResponsiveCenter(
                   maxWidth: 1180,
@@ -166,60 +179,124 @@ class DevicesScreen extends ConsumerWidget {
   }
 
   Widget _thisDevice(BuildContext context, AsyncValue<String> name) {
-    final colors = context.colors;
-    final currentName = name.hasValue ? name.value : null;
-    return Row(
-      children: [
-        ExpressiveIconContainer(
-          icon: Icons.computer_rounded,
-          color: colors.primaryContainer,
-          foregroundColor: colors.onPrimaryContainer,
-        ).padding(right: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: .start,
+    return Consumer(
+      builder: (context, ref, _) {
+        final colors = context.colors;
+        final currentName = name.hasValue ? name.value : null;
+        final folderCount = ref.watch(foldersProvider).value?.length ?? 0;
+
+        return Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: Row(
             children: [
-              ExpressiveSwitcher(
-                child: name.when(
-                  data: (value) => Text(
-                    value,
-                    key: ValueKey(value),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).size(16).weight(.w700),
-                  loading: () => Text(
-                    'Loading name',
-                    key: const ValueKey('device-name-loading'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).size(16).weight(.w700),
-                  error: (_, _) => Text(
-                    defaultDeviceName(),
-                    key: const ValueKey('device-name-error'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).size(16).weight(.w700),
+              ExpressiveIconContainer(
+                icon: Icons.laptop_mac_rounded,
+                color: colors.primary,
+                foregroundColor: colors.onPrimary,
+                size: 52,
+                radius: 18,
+              ).padding(right: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    ExpressiveSwitcher(
+                      child: name.when(
+                        data: (value) =>
+                            Text(
+                                  value,
+                                  key: ValueKey(value),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                                .size(17)
+                                .weight(.w800)
+                                .color(colors.onPrimaryContainer),
+                        loading: () =>
+                            Text(
+                                  '…',
+                                  key: const ValueKey('device-name-loading'),
+                                )
+                                .size(17)
+                                .weight(.w800)
+                                .color(colors.onPrimaryContainer),
+                        error: (_, _) =>
+                            Text(
+                                  defaultDeviceName(),
+                                  key: const ValueKey('device-name-error'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                                .size(17)
+                                .weight(.w800)
+                                .color(colors.onPrimaryContainer),
+                      ),
+                    ),
+                    Text(
+                          '${context.t.devices.thisDevice} · ${context.t.devices.foldersCount(n: folderCount)}',
+                        )
+                        .size(12)
+                        .color(colors.onPrimaryContainer.withValues(alpha: .8)),
+                  ],
                 ),
               ),
-              Text(
-                context.t.devices.thisDevice,
-              ).size(12).color(colors.onSurfaceVariant),
+              IconButton(
+                tooltip: 'Rename device',
+                color: colors.onPrimaryContainer,
+                onPressed: currentName == null
+                    ? null
+                    : () => _showRenameDialog(context, currentName),
+                icon: const Icon(Icons.edit_rounded),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _linkDeviceCard(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(color: colors.primary),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openPair(context),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              ExpressiveIconContainer(
+                icon: Icons.add_link_rounded,
+                color: colors.secondaryContainer,
+                foregroundColor: colors.onSecondaryContainer,
+                size: 52,
+                radius: 18,
+              ).padding(right: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Text(context.t.devices.linkDevice).size(16).weight(.w800),
+                    Text(
+                      context.t.devices.linkDeviceHint,
+                    ).size(12).color(colors.onSurfaceVariant),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
             ],
           ),
         ),
-        Row(
-          mainAxisSize: .min,
-          children: [
-            IconButton(
-              tooltip: 'Rename device',
-              onPressed: currentName == null
-                  ? null
-                  : () => _showRenameDialog(context, currentName),
-              icon: const Icon(Icons.edit_rounded),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 
@@ -242,15 +319,20 @@ class DevicesScreen extends ConsumerWidget {
     WidgetRef ref,
     PairingPayload peer,
   ) {
-    return _PairedDeviceContent(peer: peer, showRemove: false);
+    return _PairedDeviceContent(peer: peer, showRemove: true);
   }
 }
 
 class _DesktopDevicesLayout extends ConsumerWidget {
-  const _DesktopDevicesLayout({required this.name, required this.peers});
+  const _DesktopDevicesLayout({
+    required this.name,
+    required this.peers,
+    required this.onLinkDevice,
+  });
 
   final AsyncValue<String> name;
   final AsyncValue<List<PairingPayload>> peers;
+  final VoidCallback onLinkDevice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -269,20 +351,21 @@ class _DesktopDevicesLayout extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const ExpressiveReveal(child: StorageSummary()),
-                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(context.t.nav.devices).size(28).weight(.w800),
+                    ),
+                    M3EButton.icon(
+                      onPressed: onLinkDevice,
+                      icon: const Icon(Icons.add_link_rounded),
+                      label: Text(context.t.devices.linkDevice),
+                      size: .md,
+                    ),
+                  ],
+                ).padding(bottom: 16),
                 ExpressiveReveal(
-                  child: M3ECardList(
-                    itemCount: 1,
-                    itemBuilder: (ctx, i) =>
-                        const DevicesScreen()._thisDevice(context, name),
-                    outerRadius: expressiveListOuterRadius,
-                    innerRadius: expressiveListInnerRadius,
-                    gap: expressiveListGap,
-                    color: colors.surfaceContainerHigh,
-                    padding: expressiveListPadding,
-                    margin: expressiveListMargin,
-                  ),
+                  child: const DevicesScreen()._thisDevice(context, name),
                 ),
                 Text(context.t.devices.title)
                     .size(12)
@@ -382,22 +465,33 @@ class _PairedDeviceContent extends ConsumerWidget {
                 ],
               ),
             ),
-            if (showRemove)
-              IconButton(
-                tooltip: context.t.devices.remove,
-                onPressed: () => ref
-                    .read(pairedPeersProvider.notifier)
-                    .remove(peer.deviceId),
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
+            M3EOptionsMenu(
+              actions: [
+                if (showRemove)
+                  M3EMenuAction(
+                    icon: Icons.delete_outline_rounded,
+                    label: context.t.devices.remove,
+                    destructive: true,
+                    onSelected: () => ref
+                        .read(pairedPeersProvider.notifier)
+                        .remove(peer.deviceId),
+                  ),
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 12),
         DeviceSyncIndicator(deviceId: peer.deviceId),
         if (sharedFolders.isNotEmpty) ...[
           const SizedBox(height: 12),
-          for (final folder in sharedFolders)
-            _FolderStatusChip(folder: folder, peer: peer),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final folder in sharedFolders)
+                _FolderStatusChip(folder: folder, peer: peer),
+            ],
+          ),
         ],
       ],
     );
@@ -423,35 +517,24 @@ class _FolderStatusChip extends ConsumerWidget {
     if (canSend) parts.add(context.t.folders.sendFiles);
     if (canReceive) parts.add(context.t.folders.receiveFiles);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: hasError ? colors.errorContainer : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(100),
+      ),
       child: Row(
+        mainAxisSize: .min,
         children: [
-          Icon(Icons.folder_rounded, size: 16, color: dotColor),
-          const SizedBox(width: 8),
-          Expanded(child: Text(folder.label).size(13).weight(.w500)),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: hasError
-                  ? colors.errorContainer
-                  : colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child:
-                Text(
-                      hasError
-                          ? context.t.folders.remoteMissing
-                          : parts.join(' · '),
-                    )
-                    .size(11)
-                    .weight(.w600)
-                    .color(
-                      hasError
-                          ? colors.onErrorContainer
-                          : colors.onSurfaceVariant,
-                    ),
-          ),
+          Icon(Icons.folder_rounded, size: 15, color: dotColor),
+          const SizedBox(width: 6),
+          Text(folder.label).size(12).weight(.w800),
+          if (hasError) ...[
+            const SizedBox(width: 6),
+            Text(
+              context.t.folders.remoteMissing,
+            ).size(11).color(colors.onErrorContainer),
+          ],
         ],
       ),
     );

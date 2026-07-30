@@ -40,69 +40,64 @@ class OverviewScreen extends ConsumerWidget {
     final progress = ref.watch(syncProgressProvider);
     final storage = ref.watch(totalStorageProvider).value;
     final desktop = context.width >= expressiveMediumBreakpoint;
+    final padding = expressiveScreenPadding(context).copyWith(top: 12);
 
     return SafeArea(
       top: false,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: ListView(
-            padding: expressiveScreenPadding(context).copyWith(top: 12),
-            children: [
-              if (desktop)
-                Row(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Expanded(
-                      flex: 13,
-                      child: Column(
-                        crossAxisAlignment: .stretch,
-                        children: [
-                          _StatusCard(
-                            folders: folders.length,
-                            devices: peers.length,
-                            storage: storage,
-                            latest: events.firstOrNull?.at,
-                            syncing: progress.isNotEmpty,
-                          ),
-                          const SizedBox(height: 24),
-                          _Folders(folders: folders),
-                        ],
+      child: ListView(
+        padding: padding,
+        children: [
+          if (desktop)
+            Row(
+              crossAxisAlignment: .start,
+              children: [
+                Expanded(
+                  flex: 13,
+                  child: Column(
+                    crossAxisAlignment: .stretch,
+                    children: [
+                      _StatusCard(
+                        folders: folders.length,
+                        devices: peers.length,
+                        storage: storage,
+                        latest: events.firstOrNull?.at,
+                        syncing: progress.isNotEmpty,
                       ),
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      flex: 10,
-                      child: _Recent(
-                        events: events,
-                        onShowActivity: onShowActivity,
-                      ),
-                    ),
-                  ],
-                )
-              else ...[
-                _StatusCard(
-                  folders: folders.length,
-                  devices: peers.length,
-                  storage: storage,
-                  latest: events.firstOrNull?.at,
-                  syncing: progress.isNotEmpty,
+                      const SizedBox(height: 24),
+                      _Folders(folders: folders),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 14),
-                _QuickActions(
-                  onAddFolder: onAddFolder,
-                  onLinkDevice: onLinkDevice,
-                  onSyncNow: onSyncNow,
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 10,
+                  child: _Recent(
+                    events: events,
+                    onShowActivity: onShowActivity,
+                  ),
                 ),
-                const SizedBox(height: 24),
-                _Folders(folders: folders),
-                const SizedBox(height: 24),
-                _Recent(events: events, onShowActivity: onShowActivity),
               ],
-            ],
-          ),
-        ),
+            )
+          else ...[
+            _StatusCard(
+              folders: folders.length,
+              devices: peers.length,
+              storage: storage,
+              latest: events.firstOrNull?.at,
+              syncing: progress.isNotEmpty,
+            ),
+            const SizedBox(height: 14),
+            _QuickActions(
+              onAddFolder: onAddFolder,
+              onLinkDevice: onLinkDevice,
+              onSyncNow: onSyncNow,
+            ),
+            const SizedBox(height: 24),
+            _Folders(folders: folders),
+            const SizedBox(height: 24),
+            _Recent(events: events, onShowActivity: onShowActivity),
+          ],
+        ],
       ),
     );
   }
@@ -133,60 +128,79 @@ class _StatusCard extends StatelessWidget {
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(32),
       ),
-      child: Wrap(
-        spacing: 20,
-        runSpacing: 16,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          ExpressiveIconContainer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final icon = ExpressiveIconContainer(
             icon: syncing ? Icons.sync_rounded : Icons.cloud_done_rounded,
             color: colors.primary,
             foregroundColor: colors.onPrimary,
             size: 72,
             radius: 24,
-          ),
-          SizedBox(
-            width: 300,
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Text(t.status)
-                    .size(12)
-                    .weight(.w800)
-                    .color(colors.onPrimaryContainer.withValues(alpha: .76)),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    syncing ? t.syncing : t.allSynced,
-                    softWrap: false,
-                  ).size(30).weight(.w800).color(colors.onPrimaryContainer),
-                ),
-                if (latest != null) ...[
-                  const SizedBox(height: 5),
-                  Text(t.latestChange(time: _time(latest!)))
-                      .size(13)
-                      .color(colors.onPrimaryContainer.withValues(alpha: .8)),
-                ],
-              ],
-            ),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          );
+          final details = Column(
+            crossAxisAlignment: .start,
             children: [
-              _Pill(Icons.folder_rounded, t.folders(count: folders)),
-              _Pill(Icons.devices_rounded, t.devices(count: devices)),
-              _Pill(
-                Icons.sd_storage_rounded,
-                t.storage(
-                  size: storage == null ? '…' : formatBytes(storage!, _units),
-                ),
+              Text(t.status)
+                  .size(12)
+                  .weight(.w800)
+                  .color(colors.onPrimaryContainer.withValues(alpha: .76)),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  syncing ? t.syncing : t.allSynced,
+                  softWrap: false,
+                ).size(30).weight(.w800).color(colors.onPrimaryContainer),
               ),
+              if (latest != null) ...[
+                const SizedBox(height: 5),
+                Text(t.latestChange(time: _time(latest!)))
+                    .size(13)
+                    .color(colors.onPrimaryContainer.withValues(alpha: .8)),
+              ],
             ],
-          ),
-        ],
+          );
+          final pills = [
+            _Pill(Icons.folder_rounded, t.folders(count: folders)),
+            _Pill(Icons.devices_rounded, t.devices(count: devices)),
+            _Pill(
+              Icons.sd_storage_rounded,
+              t.storage(
+                size: storage == null ? '…' : formatBytes(storage!, _units),
+              ),
+            ),
+          ];
+          if (constraints.maxWidth >= 620) {
+            return Row(
+              children: [
+                icon,
+                const SizedBox(width: 20),
+                Expanded(child: details),
+                const SizedBox(width: 20),
+                Column(
+                  crossAxisAlignment: .end,
+                  children: [
+                    for (final pill in pills) ...[
+                      pill,
+                      if (pill != pills.last) const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+              ],
+            );
+          }
+          return Wrap(
+            spacing: 20,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              icon,
+              SizedBox(width: 300, child: details),
+              Wrap(spacing: 8, runSpacing: 8, children: pills),
+            ],
+          );
+        },
       ),
     );
   }

@@ -89,11 +89,13 @@ class ExpressivePanel extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(20),
     this.radius = 32,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +105,9 @@ class ExpressivePanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .32)),
+        border: Border.all(
+          color: borderColor ?? colors.outlineVariant.withValues(alpha: .32),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
