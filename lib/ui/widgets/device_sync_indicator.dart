@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:declar_ui/declar_ui.dart';
-import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/byte_size.dart';
@@ -103,27 +102,32 @@ class _DeviceSyncIndicatorState extends ConsumerState<DeviceSyncIndicator> {
             children: [
               _StorageStat(value: storage),
               const Spacer(),
-              ExpressiveSwitcher(
+              AnimatedSize(
                 duration: expressiveFastDuration,
-                child: syncing
-                    ? _StatusPill(
-                        key: const ValueKey('syncing'),
-                        label: label,
-                        icon: Icons.sync_rounded,
-                        container: colors.primaryContainer,
-                        foreground: colors.onPrimaryContainer,
-                        busy: true,
-                      )
-                    : conflict
-                    ? _StatusPill(
-                        key: const ValueKey('conflict'),
-                        label: context.t.devices.conflict,
-                        icon: Icons.warning_amber_rounded,
-                        container: colors.errorContainer,
-                        foreground: colors.onErrorContainer,
-                        busy: false,
-                      )
-                    : const SizedBox.shrink(key: ValueKey('idle')),
+                curve: expressiveCurve,
+                alignment: Alignment.centerRight,
+                child: ExpressiveSwitcher(
+                  duration: expressiveFastDuration,
+                  child: syncing
+                      ? _StatusPill(
+                          key: const ValueKey('syncing'),
+                          label: label,
+                          icon: Icons.sync_rounded,
+                          container: colors.primaryContainer,
+                          foreground: colors.onPrimaryContainer,
+                          busy: true,
+                        )
+                      : conflict
+                      ? _StatusPill(
+                          key: const ValueKey('conflict'),
+                          label: context.t.devices.conflict,
+                          icon: Icons.warning_amber_rounded,
+                          container: colors.errorContainer,
+                          foreground: colors.onErrorContainer,
+                          busy: false,
+                        )
+                      : const SizedBox.shrink(key: ValueKey('idle')),
+                ),
               ),
             ],
           ),
@@ -174,18 +178,62 @@ class _StatusPill extends StatelessWidget {
         mainAxisSize: .min,
         children: [
           busy
-              ? SizedBox.square(
-                  dimension: 13,
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: ExpressiveLoadingIndicator(color: foreground),
-                  ),
-                )
+              ? _SpinningSyncIcon(icon: icon, color: foreground)
               : Icon(icon, size: 16, color: foreground),
           const SizedBox(width: 10),
           Text(label).size(12).weight(.w800).color(foreground),
         ],
       ),
+    );
+  }
+}
+
+class _SpinningSyncIcon extends StatefulWidget {
+  const _SpinningSyncIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  State<_SpinningSyncIcon> createState() => _SpinningSyncIconState();
+}
+
+class _SpinningSyncIconState extends State<_SpinningSyncIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller
+        ..stop()
+        ..value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _controller,
+      child: Icon(widget.icon, size: 16, color: widget.color),
     );
   }
 }

@@ -333,77 +333,100 @@ class _DesktopDevicesLayout extends ConsumerWidget {
     return SingleChildScrollView(
       key: const ValueKey('devices-desktop'),
       padding: padding,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExpressiveReveal(
-                  child: const DevicesScreen()._thisDevice(context, name),
-                ),
-                Text(context.t.devices.title)
-                    .size(12)
-                    .weight(.w800)
-                    .letterSpacing(0)
-                    .color(colors.primary)
-                    .padding(left: 20, top: 26, bottom: 8),
-                peers.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(top: 96),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (error, _) => EmptyState(
-                    key: const ValueKey('peers-error-desktop'),
-                    icon: Icons.error_outline_rounded,
-                    title: context.t.devices.errorLoadPeers,
-                    message: '$error',
-                  ),
-                  data: (items) => items.isEmpty
-                      ? EmptyState(
-                          key: const ValueKey('peers-empty-desktop'),
-                          icon: Icons.devices_other_rounded,
-                          title: context.t.devices.empty,
-                          message: context.t.devices.emptyHint,
-                        )
-                      : ExpressiveSwitcher(
-                          child: _DesktopPeerList(
-                            key: ValueKey(
-                              items.map((peer) => peer.deviceId).join('|'),
-                            ),
-                            items: items,
-                          ),
-                        ),
-                ),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExpressiveReveal(
+            child: const DevicesScreen()._thisDevice(context, name),
           ),
-        ),
+          Text(context.t.devices.title)
+              .size(12)
+              .weight(.w800)
+              .letterSpacing(0)
+              .color(colors.primary)
+              .padding(left: 20, top: 26, bottom: 8),
+          peers.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.only(top: 96),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => EmptyState(
+              key: const ValueKey('peers-error-desktop'),
+              icon: Icons.error_outline_rounded,
+              title: context.t.devices.errorLoadPeers,
+              message: '$error',
+            ),
+            data: (items) => items.isEmpty
+                ? EmptyState(
+                    key: const ValueKey('peers-empty-desktop'),
+                    icon: Icons.devices_other_rounded,
+                    title: context.t.devices.empty,
+                    message: context.t.devices.emptyHint,
+                  )
+                : ExpressiveSwitcher(
+                    child: _DesktopPeerGallery(
+                      key: ValueKey(
+                        items.map((peer) => peer.deviceId).join('|'),
+                      ),
+                      items: items,
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _DesktopPeerList extends StatelessWidget {
-  const _DesktopPeerList({super.key, required this.items});
+class _DesktopPeerGallery extends StatelessWidget {
+  const _DesktopPeerGallery({super.key, required this.items});
 
   final List<PairingPayload> items;
 
   @override
   Widget build(BuildContext context) {
-    return M3ECardList(
-      itemCount: items.length,
-      itemBuilder: (context, index) =>
-          _PairedDeviceContent(peer: items[index], showRemove: true),
-      outerRadius: expressiveListOuterRadius,
-      innerRadius: expressiveListInnerRadius,
-      gap: expressiveListGap,
-      color: context.colors.surfaceContainerHigh,
-      padding: expressiveListPadding,
-      margin: expressiveListMargin,
+    final columns = [<Widget>[], <Widget>[]];
+    for (var index = 0; index < items.length; index++) {
+      columns[index % columns.length].add(
+        _DesktopPeerCard(
+          key: ValueKey(items[index].deviceId),
+          peer: items[index],
+        ),
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: .start,
+      children: [
+        for (var index = 0; index < columns.length; index++) ...[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: columns[index],
+            ),
+          ),
+          if (index < columns.length - 1) const SizedBox(width: 16),
+        ],
+      ],
+    );
+  }
+}
+
+class _DesktopPeerCard extends StatelessWidget {
+  const _DesktopPeerCard({super.key, required this.peer});
+
+  final PairingPayload peer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: _PairedDeviceContent(peer: peer, showRemove: true),
     );
   }
 }

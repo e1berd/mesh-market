@@ -13,8 +13,6 @@ import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
 import '../widgets/live_transactions.dart';
 
-const _activityDesktopWidth = 940.0;
-
 enum ActivityFilter { all, transfers, problems }
 
 class ActivityScreen extends ConsumerWidget {
@@ -82,20 +80,14 @@ class _ActivityBody extends ConsumerWidget {
     if (groups.isEmpty) {
       return Padding(
         padding: padding,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _activityDesktopWidth),
-            child: SizedBox(
-              width: double.infinity,
-              child: EmptyState(
-                icon: Icons.history_rounded,
-                title: context.t.activity.empty,
-                message: context.t.activity.emptyHint,
-                containerColor: context.colors.secondaryContainer,
-                iconColor: context.colors.onSecondaryContainer,
-              ),
-            ),
+        child: SizedBox(
+          width: double.infinity,
+          child: EmptyState(
+            icon: Icons.history_rounded,
+            title: context.t.activity.empty,
+            message: context.t.activity.emptyHint,
+            containerColor: context.colors.secondaryContainer,
+            iconColor: context.colors.onSecondaryContainer,
           ),
         ),
       );
@@ -104,66 +96,59 @@ class _ActivityBody extends ConsumerWidget {
     return ExpressiveReveal(
       child: Padding(
         padding: padding,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _activityDesktopWidth),
-            child: SizedBox(
-              width: double.infinity,
-              child: ListView(
-                key: const ValueKey('activity-list'),
-                padding: EdgeInsets.zero,
-                children: [
-                  for (final entry in groups.entries) ...[
-                    Text(_dayLabel(context, events[entry.value.first].at))
-                        .size(12)
-                        .weight(.w800)
-                        .letterSpacing(.3)
-                        .color(context.colors.onSurfaceVariant)
-                        .padding(left: 8, top: 6, bottom: 8),
-                    M3ECardList(
-                      itemCount: entry.value.length,
-                      itemBuilder: (context, position) {
-                        final index = entry.value[position];
-                        final event = events[index];
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: _ActivityEventRow(
-                                event: event,
-                                names: names,
-                                onResolve:
-                                    event.kind == SyncEventKind.conflict &&
-                                        event.folderId != null
-                                    ? () => showConflictSheet(
-                                        context,
-                                        event.folderId!,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                            ActivityEventMenu(
-                              event: event,
-                              onDelete: () => ref
-                                  .read(syncEventsProvider.notifier)
-                                  .removeAt(index),
-                            ),
-                          ],
-                        );
-                      },
-                      outerRadius: expressiveListOuterRadius,
-                      innerRadius: expressiveListInnerRadius,
-                      gap: expressiveListGap,
-                      color: context.colors.surfaceContainerHigh,
-                      padding: expressiveListPadding,
-                      margin: expressiveListMargin,
+        child: ListView(
+          key: const ValueKey('activity-list'),
+          padding: EdgeInsets.zero,
+          children: [
+            for (final entry in groups.entries) ...[
+              Text(_dayLabel(context, events[entry.value.first].at))
+                  .size(12)
+                  .weight(.w800)
+                  .letterSpacing(.3)
+                  .color(context.colors.onSurfaceVariant)
+                  .padding(left: 8, top: 6, bottom: 8),
+              M3ECardList(
+                itemCount: entry.value.length,
+                itemBuilder: (context, position) {
+                  final index = entry.value[position];
+                  final event = events[index];
+                  return ActivityHoverSurface(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _ActivityEventRow(
+                            event: event,
+                            names: names,
+                            onResolve:
+                                event.kind == SyncEventKind.conflict &&
+                                    event.folderId != null
+                                ? () => showConflictSheet(
+                                    context,
+                                    event.folderId!,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        ActivityEventMenu(
+                          event: event,
+                          onDelete: () => ref
+                              .read(syncEventsProvider.notifier)
+                              .removeAt(index),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                  ],
-                ],
+                  );
+                },
+                outerRadius: expressiveListOuterRadius,
+                innerRadius: expressiveListInnerRadius,
+                gap: expressiveListGap,
+                color: context.colors.surfaceContainerHigh,
+                padding: EdgeInsets.zero,
+                margin: expressiveListMargin,
               ),
-            ),
-          ),
+              const SizedBox(height: 14),
+            ],
+          ],
         ),
       ),
     );

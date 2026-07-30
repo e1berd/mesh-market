@@ -7,6 +7,7 @@ import '../../state/folders_provider.dart';
 import '../../state/sync_provider.dart';
 import '../../sync/sync_event.dart';
 import 'conflict_sheet.dart';
+import 'expressive.dart';
 import 'm3e_options_menu.dart';
 
 class ActivityActionSpec {
@@ -156,6 +157,40 @@ class ActivityEventTile extends ConsumerWidget {
         ),
         padding: const EdgeInsets.all(12),
         child: child,
+      ),
+    );
+  }
+}
+
+class ActivityHoverSurface extends StatefulWidget {
+  const ActivityHoverSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ActivityHoverSurface> createState() => _ActivityHoverSurfaceState();
+}
+
+class _ActivityHoverSurfaceState extends State<ActivityHoverSurface> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final hoverColor = Color.alphaBlend(
+      colors.primary.withValues(alpha: .06),
+      colors.surfaceContainerHigh,
+    );
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: expressiveFastDuration,
+        curve: expressiveCurve,
+        padding: const EdgeInsets.all(12),
+        color: _hovered ? hoverColor : colors.surfaceContainerHigh,
+        child: widget.child,
       ),
     );
   }
