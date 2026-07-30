@@ -1,5 +1,4 @@
 import 'package:declar_ui/declar_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
 
@@ -13,12 +12,12 @@ import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
 import '../widgets/live_transactions.dart';
 
-enum ActivityFilter { all, transfers, problems }
+enum ActivityFilter { all, transfers, connections, problems }
 
 class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key, required this.filter});
 
-  final ValueListenable<ActivityFilter> filter;
+  final ValueNotifier<ActivityFilter> filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,6 +32,11 @@ class ActivityScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
+            if (expressiveHasBottomNav(context))
+              _CompactActivityFilters(
+                selected: activeFilter,
+                onSelected: (next) => filter.value = next,
+              ),
             if (activeFilter != ActivityFilter.problems)
               const LiveTransactions(),
             Expanded(
@@ -75,7 +79,11 @@ class _ActivityBody extends ConsumerWidget {
       groups.putIfAbsent(key, () => []).add(i);
     }
 
-    final padding = expressiveScreenPadding(context).copyWith(top: 0);
+    final screenPadding = expressiveScreenPadding(context);
+    final padding = screenPadding.copyWith(
+      top: 0,
+      bottom: expressiveHasBottomNav(context) ? 12 : screenPadding.bottom,
+    );
 
     if (groups.isEmpty) {
       return Padding(
@@ -144,7 +152,9 @@ class _ActivityBody extends ConsumerWidget {
                 gap: expressiveListGap,
                 color: context.colors.surfaceContainerHigh,
                 padding: EdgeInsets.zero,
-                margin: expressiveListMargin,
+                margin: expressiveHasBottomNav(context)
+                    ? EdgeInsets.zero
+                    : expressiveListMargin,
               ),
               const SizedBox(height: 14),
             ],
@@ -159,8 +169,107 @@ bool _matchesFilter(SyncEventKind kind, ActivityFilter filter) {
   return switch (filter) {
     ActivityFilter.all => true,
     ActivityFilter.transfers => kind == SyncEventKind.received,
+    ActivityFilter.connections =>
+      kind == SyncEventKind.connecting ||
+          kind == SyncEventKind.connected ||
+          kind == SyncEventKind.disconnected,
     ActivityFilter.problems => kind == SyncEventKind.conflict,
   };
+}
+
+class _CompactActivityFilters extends StatelessWidget {
+  const _CompactActivityFilters({
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final ActivityFilter selected;
+  final ValueChanged<ActivityFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.activity;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labels = [
+            t.filterAll,
+            t.filterTransfers,
+            t.filterConnections,
+            t.filterProblems,
+          ];
+          final width = _compactFilterSegmentWidth(
+            constraints.maxWidth,
+            labels.length,
+          );
+          final showLabels = labels.every(
+            (label) => _compactFilterLabelFits(context, label, width),
+          );
+          return M3EToggleButtonGroup(
+            actions: [
+              M3EToggleButtonGroupAction(
+                icon: const Icon(Icons.list_alt_rounded),
+                label: showLabels ? Text(labels[0]) : null,
+                semanticLabel: labels[0],
+                tooltip: labels[0],
+                width: width,
+              ),
+              M3EToggleButtonGroupAction(
+                icon: const Icon(Icons.swap_vert_rounded),
+                label: showLabels ? Text(labels[1]) : null,
+                semanticLabel: labels[1],
+                tooltip: labels[1],
+                width: width,
+              ),
+              M3EToggleButtonGroupAction(
+                icon: const Icon(Icons.link_rounded),
+                label: showLabels ? Text(labels[2]) : null,
+                semanticLabel: labels[2],
+                tooltip: labels[2],
+                width: width,
+              ),
+              M3EToggleButtonGroupAction(
+                icon: const Icon(Icons.warning_amber_rounded),
+                label: showLabels ? Text(labels[3]) : null,
+                semanticLabel: labels[3],
+                tooltip: labels[3],
+                width: width,
+              ),
+            ],
+            type: .connected,
+            size: .sm,
+            style: .tonal,
+            overflow: M3EButtonGroupOverflow.none,
+            selectedIndex: selected.index,
+            onSelectedIndexChanged: (index) {
+              if (index != null) onSelected(ActivityFilter.values[index]);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+bool _compactFilterLabelFits(
+  BuildContext context,
+  String label,
+  double buttonWidth,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return painter.width + 52 <= buttonWidth;
+}
+
+double _compactFilterSegmentWidth(double maxWidth, int count) {
+  const connectedGap = 2.0;
+  const focusRingSlack = 4.0;
+  return (maxWidth - (count - 1) * connectedGap - focusRingSlack) / count;
 }
 
 class _ActivityEventRow extends StatelessWidget {

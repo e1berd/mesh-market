@@ -31,12 +31,14 @@ class OverviewScreen extends ConsumerWidget {
     required this.onLinkDevice,
     required this.onShowActivity,
     required this.onSyncNow,
+    required this.syncingRequested,
   });
 
   final VoidCallback onAddFolder;
   final VoidCallback onLinkDevice;
   final VoidCallback onShowActivity;
   final VoidCallback onSyncNow;
+  final bool syncingRequested;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,7 +115,7 @@ class OverviewScreen extends ConsumerWidget {
               onAddFolder: onAddFolder,
               onLinkDevice: onLinkDevice,
               onSyncNow: onSyncNow,
-              syncing: progress.isNotEmpty,
+              syncing: syncingRequested || progress.isNotEmpty,
             ),
             const SizedBox(height: 24),
             _Folders(folders: folders),

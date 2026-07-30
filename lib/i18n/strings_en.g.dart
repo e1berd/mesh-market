@@ -419,6 +419,9 @@ class Translations$folders$en {
 	/// en: 'Not available on remote'
 	String get remoteMissing => 'Not available on remote';
 
+	/// en: 'Sync disabled'
+	String get syncDisabled => 'Sync disabled';
+
 	/// en: 'Available on remote'
 	String get remoteAvailable => 'Available on remote';
 
@@ -650,6 +653,9 @@ class Translations$activity$en {
 	/// en: 'Transfers'
 	String get filterTransfers => 'Transfers';
 
+	/// en: 'Connections'
+	String get filterConnections => 'Connections';
+
 	/// en: 'Problems'
 	String get filterProblems => 'Problems';
 
@@ -878,14 +884,17 @@ class Translations$settings$en {
 	/// en: 'FOLDER PERMISSIONS'
 	String get privacyPermissionsTitle => 'FOLDER PERMISSIONS';
 
-	/// en: 'Access granted'
-	String get privacyGranted => 'Access granted';
+	/// en: 'Folder available'
+	String get privacyGranted => 'Folder available';
 
-	/// en: 'Access needed'
-	String get privacyNeeded => 'Access needed';
+	/// en: 'Folder unavailable'
+	String get privacyNeeded => 'Folder unavailable';
 
 	/// en: 'All your folders are reachable on this device.'
 	String get privacyAllGranted => 'All your folders are reachable on this device.';
+
+	/// en: 'On Android, “All files access” applies to the whole app. Revoke it in system settings, or remove an individual folder from syncing in Mesh Market.'
+	String get privacyAndroidScopeHint => 'On Android, “All files access” applies to the whole app. Revoke it in system settings, or remove an individual folder from syncing in Mesh Market.';
 
 	/// en: '(one) {{n} folder has no access} (other) {{n} folders have no access}'
 	String privacyBanner({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -1332,6 +1341,7 @@ extension on Translations {
 			'folders.send' => 'Send',
 			'folders.receive' => 'Receive',
 			'folders.remoteMissing' => 'Not available on remote',
+			'folders.syncDisabled' => 'Sync disabled',
 			'folders.remoteAvailable' => 'Available on remote',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} conflict', other: '${n} conflicts', ), 
 			'folders.conflictsTitle' => 'Choose a version',
@@ -1399,6 +1409,7 @@ extension on Translations {
 			'share.declined' => 'Share declined',
 			'activity.filterAll' => 'All',
 			'activity.filterTransfers' => 'Transfers',
+			'activity.filterConnections' => 'Connections',
 			'activity.filterProblems' => 'Problems',
 			'activity.today' => 'TODAY',
 			'activity.syncedToday' => ({required Object bytes}) => '${bytes} synced today',
@@ -1469,9 +1480,10 @@ extension on Translations {
 			'settings.collapse' => 'Collapse',
 			'settings.privacy' => 'Privacy and folder access',
 			'settings.privacyPermissionsTitle' => 'FOLDER PERMISSIONS',
-			'settings.privacyGranted' => 'Access granted',
-			'settings.privacyNeeded' => 'Access needed',
+			'settings.privacyGranted' => 'Folder available',
+			'settings.privacyNeeded' => 'Folder unavailable',
 			'settings.privacyAllGranted' => 'All your folders are reachable on this device.',
+			'settings.privacyAndroidScopeHint' => 'On Android, “All files access” applies to the whole app. Revoke it in system settings, or remove an individual folder from syncing in Mesh Market.',
 			'settings.privacyBanner' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} folder has no access', other: '${n} folders have no access', ), 
 			'settings.privacyEncryptionTitle' => 'Files are encrypted before they leave',
 			'settings.privacyEncryptionBody' => 'Every file is sealed under your folder\'s key before it leaves this device.',

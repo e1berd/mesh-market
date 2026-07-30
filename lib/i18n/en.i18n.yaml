@@ -131,6 +131,7 @@ folders:
   send: Send
   receive: Receive
   remoteMissing: Not available on remote
+  syncDisabled: Sync disabled
   remoteAvailable: Available on remote
   conflicts:
     one: '{n} conflict'
@@ -206,6 +207,7 @@ share:
 activity:
   filterAll: All
   filterTransfers: Transfers
+  filterConnections: Connections
   filterProblems: Problems
   today: TODAY
   syncedToday: '{bytes} synced today'
@@ -282,9 +284,10 @@ settings:
 
   privacy: Privacy and folder access
   privacyPermissionsTitle: FOLDER PERMISSIONS
-  privacyGranted: Access granted
-  privacyNeeded: Access needed
+  privacyGranted: Folder available
+  privacyNeeded: Folder unavailable
   privacyAllGranted: All your folders are reachable on this device.
+  privacyAndroidScopeHint: On Android, “All files access” applies to the whole app. Revoke it in system settings, or remove an individual folder from syncing in Mesh Market.
   privacyBanner:
     one: '{n} folder has no access'
     other: '{n} folders have no access'

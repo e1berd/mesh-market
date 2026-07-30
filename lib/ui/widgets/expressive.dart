@@ -249,7 +249,6 @@ class ExpressiveLazyStack extends StatefulWidget {
 
 class _ExpressiveLazyStackState extends State<ExpressiveLazyStack> {
   final _visited = <int>{};
-  final _cache = <int, Widget>{};
 
   @override
   void initState() {
@@ -280,10 +279,7 @@ class _ExpressiveLazyStackState extends State<ExpressiveLazyStack> {
       children: [
         for (var i = 0; i < widget.length; i++)
           _visited.contains(i)
-              ? _cache.putIfAbsent(
-                  i,
-                  () => RepaintBoundary(child: widget.itemBuilder(i)),
-                )
+              ? RepaintBoundary(child: widget.itemBuilder(i))
               : const SizedBox.shrink(),
       ],
     );

@@ -223,6 +223,7 @@ class _Translations$folders$ru implements Translations$folders$en {
 	@override String get send => 'Отправлять';
 	@override String get receive => 'Получать';
 	@override String get remoteMissing => 'Нет на удалённом устройстве';
+	@override String get syncDisabled => 'Синхронизация отключена';
 	@override String get remoteAvailable => 'Доступна на удалённом';
 	@override String conflicts({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
 		one: '${n} конфликт',
@@ -322,6 +323,7 @@ class _Translations$activity$ru implements Translations$activity$en {
 	// Translations
 	@override String get filterAll => 'Все';
 	@override String get filterTransfers => 'Передачи';
+	@override String get filterConnections => 'Подключения';
 	@override String get filterProblems => 'Проблемы';
 	@override String get today => 'СЕГОДНЯ';
 	@override String syncedToday({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}';
@@ -410,9 +412,10 @@ class _Translations$settings$ru implements Translations$settings$en {
 	@override String get collapse => 'Свернуть';
 	@override String get privacy => 'Приватность и доступ к папкам';
 	@override String get privacyPermissionsTitle => 'ДОСТУП К ПАПКАМ';
-	@override String get privacyGranted => 'Доступ выдан';
-	@override String get privacyNeeded => 'Нужен доступ';
+	@override String get privacyGranted => 'Папка доступна';
+	@override String get privacyNeeded => 'Папка недоступна';
 	@override String get privacyAllGranted => 'Все ваши папки доступны на этом устройстве.';
+	@override String get privacyAndroidScopeHint => 'На Android доступ «Все файлы» выдаётся приложению целиком. Отозвать его можно в системных настройках, а отдельную папку — убрать из синхронизации в Mesh Market.';
 	@override String privacyBanner({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
 		one: '${n} папка без доступа',
 		few: '${n} папки без доступа',
@@ -663,6 +666,7 @@ extension on TranslationsRu {
 			'folders.send' => 'Отправлять',
 			'folders.receive' => 'Получать',
 			'folders.remoteMissing' => 'Нет на удалённом устройстве',
+			'folders.syncDisabled' => 'Синхронизация отключена',
 			'folders.remoteAvailable' => 'Доступна на удалённом',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} конфликт', few: '${n} конфликта', many: '${n} конфликтов', other: '${n} конфликта', ), 
 			'folders.conflictsTitle' => 'Выбрать версию',
@@ -730,6 +734,7 @@ extension on TranslationsRu {
 			'share.declined' => 'Запрос отклонён',
 			'activity.filterAll' => 'Все',
 			'activity.filterTransfers' => 'Передачи',
+			'activity.filterConnections' => 'Подключения',
 			'activity.filterProblems' => 'Проблемы',
 			'activity.today' => 'СЕГОДНЯ',
 			'activity.syncedToday' => ({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}',
@@ -800,9 +805,10 @@ extension on TranslationsRu {
 			'settings.collapse' => 'Свернуть',
 			'settings.privacy' => 'Приватность и доступ к папкам',
 			'settings.privacyPermissionsTitle' => 'ДОСТУП К ПАПКАМ',
-			'settings.privacyGranted' => 'Доступ выдан',
-			'settings.privacyNeeded' => 'Нужен доступ',
+			'settings.privacyGranted' => 'Папка доступна',
+			'settings.privacyNeeded' => 'Папка недоступна',
 			'settings.privacyAllGranted' => 'Все ваши папки доступны на этом устройстве.',
+			'settings.privacyAndroidScopeHint' => 'На Android доступ «Все файлы» выдаётся приложению целиком. Отозвать его можно в системных настройках, а отдельную папку — убрать из синхронизации в Mesh Market.',
 			'settings.privacyBanner' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} папка без доступа', few: '${n} папки без доступа', many: '${n} папок без доступа', other: '${n} папки без доступа', ), 
 			'settings.privacyEncryptionTitle' => 'Файлы шифруются до отправки',
 			'settings.privacyEncryptionBody' => 'Каждый файл запечатывается под ключом вашей папки перед тем, как покинуть это устройство.',

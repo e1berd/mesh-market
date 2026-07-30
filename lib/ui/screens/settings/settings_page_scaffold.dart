@@ -24,6 +24,9 @@ class SettingsPageScaffold extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         child: ExpressiveResponsiveCenter(
           maxWidth: embedded ? double.infinity : maxWidth,
+          padding: expressiveScreenPadding(
+            context,
+          ).copyWith(bottom: embedded ? 28 : 24),
           child: Column(
             crossAxisAlignment: .stretch,
             spacing: 16,
@@ -39,6 +42,8 @@ class SettingsPageScaffold extends StatelessWidget {
 
     if (embedded) return body;
 
-    return Scaffold().appBar(AppBar(title: Text(title).weight(.w800))).body(body);
+    return Scaffold()
+        .appBar(AppBar(title: Text(title).weight(.w800)))
+        .body(body);
   }
 }

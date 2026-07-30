@@ -25,10 +25,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final t = context.t.settings;
     final colors = context.colors;
-    final hasMissingAccess = ref
-        .watch(overviewProblemsProvider)
-        .value
-        ?.any((p) => p.kind == ProblemKind.missingAccess) ?? false;
+    final hasMissingAccess =
+        ref
+            .watch(overviewProblemsProvider)
+            .value
+            ?.any((p) => p.kind == ProblemKind.missingAccess) ??
+        false;
 
     final entries = [
       _SettingsEntry(
@@ -42,8 +44,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         icon: Icons.sync_rounded,
         title: t.syncTitle,
         subtitle: t.syncSubtitle,
-        builder: ({embedded = false}) =>
-            SyncSettingsScreen(embedded: embedded),
+        builder: ({embedded = false}) => SyncSettingsScreen(embedded: embedded),
       ),
       _SettingsEntry(
         icon: Icons.travel_explore_rounded,
@@ -64,8 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         icon: Icons.receipt_long_rounded,
         title: t.logsTitle,
         subtitle: t.logsSubtitle,
-        builder: ({embedded = false}) =>
-            LogsSettingsScreen(embedded: embedded),
+        builder: ({embedded = false}) => LogsSettingsScreen(embedded: embedded),
       ),
     ];
     final advancedIndex = entries.length;
@@ -132,6 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         clipBehavior: Clip.hardEdge,
         child: ExpressiveResponsiveCenter(
           maxWidth: 760,
+          padding: expressiveScreenPadding(context).copyWith(bottom: 16),
           child: ExpressiveReveal(
             child: Column(
               crossAxisAlignment: .stretch,
@@ -146,7 +147,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   gap: expressiveListGap,
                   color: colors.surfaceContainerHigh,
                   padding: expressiveListPadding,
-                  margin: expressiveListMargin,
+                  margin: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 14),
                 _AdvancedCard(
@@ -274,9 +275,14 @@ class _AdvancedCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(title).size(16).weight(.w700).color(
-                          selected ? colors.onPrimaryContainer : colors.onSurface,
-                        ),
+                        Text(title)
+                            .size(16)
+                            .weight(.w700)
+                            .color(
+                              selected
+                                  ? colors.onPrimaryContainer
+                                  : colors.onSurface,
+                            ),
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(

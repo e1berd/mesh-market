@@ -1,4 +1,5 @@
 import 'package:declar_ui/declar_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
@@ -55,9 +56,12 @@ class PrivacySettingsScreen extends ConsumerWidget {
           ExpressiveSection(
             title: t.privacyPermissionsTitle,
             children: [
-              for (final folder in folders) _FolderPermissionRow(folder: folder),
+              for (final folder in folders)
+                _FolderPermissionRow(folder: folder),
             ],
           ),
+        if (defaultTargetPlatform == TargetPlatform.android)
+          _AndroidAccessNote(message: t.privacyAndroidScopeHint),
         LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 640;
@@ -92,6 +96,34 @@ class PrivacySettingsScreen extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _AndroidAccessNote extends StatelessWidget {
+  const _AndroidAccessNote({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        crossAxisAlignment: .start,
+        children: [
+          Icon(Icons.info_outline_rounded, color: colors.onSecondaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(message).size(13).color(colors.onSecondaryContainer),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -138,7 +170,9 @@ class _FolderPermissionRow extends ConsumerWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: exists ? colors.primaryContainer : colors.errorContainer,
+                  color: exists
+                      ? colors.primaryContainer
+                      : colors.errorContainer,
                   borderRadius: BorderRadius.circular(100),
                 ),
                 child: Row(
@@ -172,7 +206,11 @@ class _FolderPermissionRow extends ConsumerWidget {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.icon, required this.title, required this.child});
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
 
   final IconData icon;
   final String title;

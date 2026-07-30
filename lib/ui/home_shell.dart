@@ -1,6 +1,5 @@
 import 'package:declar_ui/declar_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:motor/motor.dart';
@@ -54,7 +53,8 @@ List<_Destination> _destinations(
   required VoidCallback onLinkDevice,
   required VoidCallback onShowActivity,
   required VoidCallback onSyncNow,
-  required ValueListenable<ActivityFilter> activityFilter,
+  required bool syncingRequested,
+  required ValueNotifier<ActivityFilter> activityFilter,
   required bool foldersHasProblems,
 }) => [
   _Destination(
@@ -67,6 +67,7 @@ List<_Destination> _destinations(
       onLinkDevice: onLinkDevice,
       onShowActivity: onShowActivity,
       onSyncNow: onSyncNow,
+      syncingRequested: syncingRequested,
     ),
   ),
   _Destination(
@@ -264,6 +265,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       onLinkDevice: linkDevice,
       onShowActivity: () => _select(3),
       onSyncNow: _syncNow,
+      syncingRequested: _syncingAll,
       activityFilter: _activityFilter,
       foldersHasProblems: foldersHasProblems,
     );
@@ -365,6 +367,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                       M3EToggleButtonGroupAction(
                                         label: Text(
                                           context.t.activity.filterTransfers,
+                                        ),
+                                      ),
+                                      M3EToggleButtonGroupAction(
+                                        label: Text(
+                                          context.t.activity.filterConnections,
                                         ),
                                       ),
                                       M3EToggleButtonGroupAction(

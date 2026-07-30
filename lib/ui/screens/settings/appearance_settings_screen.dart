@@ -35,21 +35,31 @@ class AppearanceSettingsScreen extends ConsumerWidget {
                   LayoutBuilder(
                     builder: (context, c) {
                       final w = _segmentWidth(c.maxWidth, 3);
+                      final labels = [t.themeSystem, t.themeLight, t.themeDark];
+                      final showLabels = labels.every(
+                        (label) => _themeLabelFits(context, label, w),
+                      );
                       return M3EToggleButtonGroup(
                         actions: [
                           M3EToggleButtonGroupAction(
                             icon: const Icon(Icons.brightness_auto_rounded),
-                            label: Text(t.themeSystem),
+                            label: showLabels ? Text(t.themeSystem) : null,
+                            semanticLabel: t.themeSystem,
+                            tooltip: t.themeSystem,
                             width: w,
                           ),
                           M3EToggleButtonGroupAction(
                             icon: const Icon(Icons.light_mode_rounded),
-                            label: Text(t.themeLight),
+                            label: showLabels ? Text(t.themeLight) : null,
+                            semanticLabel: t.themeLight,
+                            tooltip: t.themeLight,
                             width: w,
                           ),
                           M3EToggleButtonGroupAction(
                             icon: const Icon(Icons.dark_mode_rounded),
-                            label: Text(t.themeDark),
+                            label: showLabels ? Text(t.themeDark) : null,
+                            semanticLabel: t.themeDark,
+                            tooltip: t.themeDark,
                             width: w,
                           ),
                         ],
@@ -144,4 +154,14 @@ double _segmentWidth(double maxWidth, int count) {
   const focusRingSlack = 4.0;
   final usable = maxWidth - (count - 1) * connectedGap - focusRingSlack;
   return usable / count;
+}
+
+bool _themeLabelFits(BuildContext context, String label, double width) {
+  final painter = TextPainter(
+    text: TextSpan(style: context.textTheme.labelLarge, text: label),
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return painter.width + 64 <= width;
 }

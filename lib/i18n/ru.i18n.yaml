@@ -141,6 +141,7 @@ folders:
   send: Отправлять
   receive: Получать
   remoteMissing: Нет на удалённом устройстве
+  syncDisabled: Синхронизация отключена
   remoteAvailable: Доступна на удалённом
   conflicts:
     one: '{n} конфликт'
@@ -218,6 +219,7 @@ share:
 activity:
   filterAll: Все
   filterTransfers: Передачи
+  filterConnections: Подключения
   filterProblems: Проблемы
   today: СЕГОДНЯ
   syncedToday: 'Синхронизировано сегодня: {bytes}'
@@ -294,9 +296,10 @@ settings:
 
   privacy: Приватность и доступ к папкам
   privacyPermissionsTitle: ДОСТУП К ПАПКАМ
-  privacyGranted: Доступ выдан
-  privacyNeeded: Нужен доступ
+  privacyGranted: Папка доступна
+  privacyNeeded: Папка недоступна
   privacyAllGranted: Все ваши папки доступны на этом устройстве.
+  privacyAndroidScopeHint: На Android доступ «Все файлы» выдаётся приложению целиком. Отозвать его можно в системных настройках, а отдельную папку — убрать из синхронизации в Mesh Market.
   privacyBanner:
     one: '{n} папка без доступа'
     few: '{n} папки без доступа'

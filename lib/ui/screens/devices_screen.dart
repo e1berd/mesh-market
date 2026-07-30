@@ -499,42 +499,45 @@ class _PairedDeviceContent extends ConsumerWidget {
   }
 }
 
-class _FolderStatusChip extends ConsumerWidget {
+class _FolderStatusChip extends StatelessWidget {
   const _FolderStatusChip({required this.folder, required this.peer});
 
   final FolderConfig folder;
   final PairingPayload peer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final peerConfig = folder.peer(peer.deviceId);
     final canSend = peerConfig?.canSend ?? true;
     final canReceive = peerConfig?.canReceive ?? true;
-    final hasError = !canSend && !canReceive;
-    final dotColor = hasError ? colors.error : colors.primary;
-
-    final parts = <String>[];
-    if (canSend) parts.add(context.t.folders.sendFiles);
-    if (canReceive) parts.add(context.t.folders.receiveFiles);
+    final disabled = !canSend && !canReceive;
+    final chipColor = disabled
+        ? colors.surfaceContainer
+        : colors.primaryContainer;
+    final foreground = disabled
+        ? colors.onSurfaceVariant
+        : colors.onPrimaryContainer;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: hasError ? colors.errorContainer : colors.surfaceContainer,
+        color: chipColor,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Row(
         mainAxisSize: .min,
         children: [
-          Icon(Icons.folder_rounded, size: 15, color: dotColor),
+          Icon(
+            disabled ? Icons.folder_off_rounded : Icons.folder_rounded,
+            size: 15,
+            color: foreground,
+          ),
           const SizedBox(width: 6),
-          Text(folder.label).size(12).weight(.w800),
-          if (hasError) ...[
+          Text(folder.label).size(12).weight(.w800).color(foreground),
+          if (disabled) ...[
             const SizedBox(width: 6),
-            Text(
-              context.t.folders.remoteMissing,
-            ).size(11).color(colors.onErrorContainer),
+            Text(context.t.folders.syncDisabled).size(11).color(foreground),
           ],
         ],
       ),
