@@ -170,11 +170,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun externalStorageDocumentUri(path: String): Uri? {
-        val storagePath = "/storage/emulated/0/"
-        if (!path.startsWith(storagePath)) return null
-        val relative = path.removePrefix(storagePath).trimEnd('/')
-        val docId =
-            if (relative.isEmpty()) "primary:" else "primary:${relative.replace('/', ':')}"
+        val docId = externalStorageDocumentId(path) ?: return null
         return DocumentsContract.buildDocumentUri(
             "com.android.externalstorage.documents", docId
         )
@@ -216,4 +212,16 @@ class MainActivity : FlutterActivity() {
             false
         }
     }
+}
+
+internal fun externalStorageDocumentId(path: String): String? {
+    val primaryStorage = "/storage/emulated/0"
+    val normalized = path.trimEnd('/')
+    if (normalized == primaryStorage) return "primary:"
+    if (!normalized.startsWith("$primaryStorage/")) return null
+
+    val relative = normalized.removePrefix("$primaryStorage/")
+    // ExternalStorageProvider document IDs use `root:path/to/file`: only the
+    // volume separator is a colon; directory separators remain slashes.
+    return "primary:$relative"
 }
