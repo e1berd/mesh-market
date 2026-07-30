@@ -89,9 +89,11 @@ class _ActivityBody extends ConsumerWidget {
             child: SizedBox(
               width: double.infinity,
               child: EmptyState(
-                icon: Icons.sync_rounded,
+                icon: Icons.history_rounded,
                 title: context.t.activity.empty,
                 message: context.t.activity.emptyHint,
+                containerColor: context.colors.secondaryContainer,
+                iconColor: context.colors.onSecondaryContainer,
               ),
             ),
           ),

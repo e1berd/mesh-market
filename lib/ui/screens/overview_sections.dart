@@ -27,12 +27,27 @@ class _Folders extends StatelessWidget {
   }
 }
 
-class _FolderRow extends StatelessWidget {
+class _FolderRow extends ConsumerWidget {
   const _FolderRow(this.folder);
   final FolderConfig folder;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final peers = ref.watch(pairedPeersProvider).value ?? const [];
+    final shared = peers.any((peer) => folder.peerIds.contains(peer.deviceId));
+    final exists =
+        ref.watch(folderExistsProvider(folder.localPath)).value ?? false;
+    final scanning = ref.watch(folderSizeProvider(folder.id)).isLoading;
+    final conflicts =
+        ref.watch(folderConflictsProvider(folder.id)).value ?? const [];
+    final status = computeFolderStatus(
+      exists: exists,
+      scanning: scanning,
+      hasConflicts: conflicts.isNotEmpty,
+      shared: shared,
+    );
+    final (icon, foreground) = _folderStatusIcon(colors, status);
+
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -44,12 +59,21 @@ class _FolderRow extends StatelessWidget {
           title: folder.label,
           subtitle:
               '${folder.peers.length} ${context.t.nav.devices.toLowerCase()}',
-          trailing: Icon(Icons.chevron_right_rounded, color: colors.primary),
+          trailing: Icon(icon, color: foreground),
         ),
       ),
     );
   }
 }
+
+(IconData, Color) _folderStatusIcon(ColorScheme colors, FolderStatus status) =>
+    switch (status) {
+      FolderStatus.missing => (Icons.error_rounded, colors.error),
+      FolderStatus.conflict => (Icons.warning_amber_rounded, colors.error),
+      FolderStatus.unshared => (Icons.person_off_rounded, colors.tertiary),
+      FolderStatus.syncing => (Icons.sync_rounded, colors.secondary),
+      FolderStatus.synced => (Icons.check_circle_rounded, colors.primary),
+    };
 
 class _Recent extends StatelessWidget {
   const _Recent({required this.events, required this.onShowActivity});

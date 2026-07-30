@@ -164,6 +164,77 @@ class Translations$overview$en {
 
 	/// en: 'Your recent sync activity will appear here.'
 	String get noEvents => 'Your recent sync activity will appear here.';
+
+	/// en: 'Two steps and your files travel by themselves'
+	String get onboardingHeadline => 'Two steps and your files travel by themselves';
+
+	/// en: 'Mesh Market syncs folders straight between your own devices. No account, no cloud.'
+	String get onboardingBody => 'Mesh Market syncs folders straight between your own devices. No account, no cloud.';
+
+	/// en: 'Link a second device'
+	String get onboardingStep1Title => 'Link a second device';
+
+	/// en: 'Scan a QR code — takes about 20 seconds'
+	String get onboardingStep1Body => 'Scan a QR code — takes about 20 seconds';
+
+	/// en: 'Add a folder and choose devices'
+	String get onboardingStep2Title => 'Add a folder and choose devices';
+
+	/// en: 'Available after the first step'
+	String get onboardingStep2Body => 'Available after the first step';
+
+	/// en: 'How does it work?'
+	String get howItWorks => 'How does it work?';
+
+	/// en: 'Mesh Market has no server of its own, not even for discovery. Your files travel straight between your own devices.'
+	String get howItWorksBody1 => 'Mesh Market has no server of its own, not even for discovery. Your files travel straight between your own devices.';
+
+	/// en: 'On the same network, devices find each other over mDNS. Across the internet, they find each other through the BitTorrent DHT, using an address derived from your folder's secret — no account, no directory of you anywhere.'
+	String get howItWorksBody2 => 'On the same network, devices find each other over mDNS. Across the internet, they find each other through the BitTorrent DHT, using an address derived from your folder\'s secret — no account, no directory of you anywhere.';
+
+	/// en: 'A QR scan exchanges device identity directly when you want to pair by hand. Every file is encrypted before it leaves the device.'
+	String get howItWorksBody3 => 'A QR scan exchanges device identity directly when you want to pair by hand. Every file is encrypted before it leaves the device.';
+
+	/// en: '(one) {{n} thing needs you} (other) {{n} things need you}'
+	String problemsHeadline({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} thing needs you',
+		other: '${n} things need you',
+	);
+
+	/// en: '(one) {Sync is paused until this is fixed. It takes one tap.} (other) {Sync is paused until these are fixed. Each takes one tap.}'
+	String problemsBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Sync is paused until this is fixed. It takes one tap.',
+		other: 'Sync is paused until these are fixed. Each takes one tap.',
+	);
+
+	/// en: 'NEEDS ACTION'
+	String get needsAction => 'NEEDS ACTION';
+
+	/// en: 'Missing folder access'
+	String get problemMissingAccessTitle => 'Missing folder access';
+
+	/// en: ''{folder}' can't be reached on this device.'
+	String problemMissingAccessBody({required Object folder}) => '\'${folder}\' can\'t be reached on this device.';
+
+	/// en: 'Not shared with any device'
+	String get problemUnsharedTitle => 'Not shared with any device';
+
+	/// en: ''{folder}' isn't syncing anywhere yet.'
+	String problemUnsharedBody({required Object folder}) => '\'${folder}\' isn\'t syncing anywhere yet.';
+
+	/// en: 'Conflicting changes'
+	String get problemConflictTitle => 'Conflicting changes';
+
+	/// en: ''{folder}' has unresolved conflicts.'
+	String problemConflictBody({required Object folder}) => '\'${folder}\' has unresolved conflicts.';
+
+	/// en: 'Grant access'
+	String get grantAccess => 'Grant access';
+
+	/// en: 'Later'
+	String get later => 'Later';
+
+	late final Translations$overview$grantAccessSheet$en grantAccessSheet = Translations$overview$grantAccessSheet$en._(_root);
 }
 
 // Path: devices
@@ -314,6 +385,9 @@ class Translations$folders$en {
 
 	/// en: 'Scan'
 	String get scan => 'Scan';
+
+	/// en: 'Sync now'
+	String get syncNow => 'Sync now';
 
 	/// en: 'Scanned {count} files'
 	String scanned({required Object count}) => 'Scanned ${count} files';
@@ -687,18 +761,6 @@ class Translations$schedule$en {
 	/// en: 'Sync only on selected days and time windows'
 	String get scheduleHint => 'Sync only on selected days and time windows';
 
-	/// en: 'Repeat'
-	String get repeat => 'Repeat';
-
-	/// en: 'Days'
-	String get repeatDays => 'Days';
-
-	/// en: 'Months'
-	String get repeatMonths => 'Months';
-
-	/// en: 'Every'
-	String get every => 'Every';
-
 	/// en: 'Sync window'
 	String get window => 'Sync window';
 
@@ -716,6 +778,51 @@ class Translations$schedule$en {
 
 	/// en: 'Paused'
 	String get paused => 'Paused';
+
+	/// en: 'Always keep in sync'
+	String get alwaysTitle => 'Always keep in sync';
+
+	/// en: 'Recommended. Changes travel as soon as they happen.'
+	String get alwaysHint => 'Recommended. Changes travel as soon as they happen.';
+
+	/// en: 'OR ON A SCHEDULE'
+	String get orOnSchedule => 'OR ON A SCHEDULE';
+
+	/// en: 'Only on selected days'
+	String get onlySelectedDays => 'Only on selected days';
+
+	/// en: 'To save battery and mobile data'
+	String get onlySelectedDaysHint => 'To save battery and mobile data';
+
+	/// en: 'M'
+	String get weekdayMon => 'M';
+
+	/// en: 'T'
+	String get weekdayTue => 'T';
+
+	/// en: 'W'
+	String get weekdayWed => 'W';
+
+	/// en: 'T'
+	String get weekdayThu => 'T';
+
+	/// en: 'F'
+	String get weekdayFri => 'F';
+
+	/// en: 'S'
+	String get weekdaySat => 'S';
+
+	/// en: 'S'
+	String get weekdaySun => 'S';
+
+	/// en: 'for {min}'
+	String durationLabel({required Object min}) => 'for ${min}';
+
+	/// en: 'Keep syncing in the background'
+	String get backgroundTitle => 'Keep syncing in the background';
+
+	/// en: 'Even when the app is closed'
+	String get backgroundHint => 'Even when the app is closed';
 }
 
 // Path: settings
@@ -732,8 +839,8 @@ class Translations$settings$en {
 	/// en: 'Synchronization'
 	String get syncTitle => 'Synchronization';
 
-	/// en: 'Schedule and sync window'
-	String get syncSubtitle => 'Schedule and sync window';
+	/// en: 'Always on, or a schedule'
+	String get syncSubtitle => 'Always on, or a schedule';
 
 	/// en: 'How your devices find each other'
 	String get discoverySubtitle => 'How your devices find each other';
@@ -747,6 +854,24 @@ class Translations$settings$en {
 	/// en: 'Appearance'
 	String get appearance => 'Appearance';
 
+	/// en: 'System'
+	String get themeSystem => 'System';
+
+	/// en: 'Light'
+	String get themeLight => 'Light';
+
+	/// en: 'Dark'
+	String get themeDark => 'Dark';
+
+	/// en: 'System: follows your device setting.'
+	String get themeSystemHint => 'System: follows your device setting.';
+
+	/// en: 'Light: always uses the light theme.'
+	String get themeLightHint => 'Light: always uses the light theme.';
+
+	/// en: 'Dark: always uses the dark theme.'
+	String get themeDarkHint => 'Dark: always uses the dark theme.';
+
 	/// en: 'Language'
 	String get languageTitle => 'Language';
 
@@ -756,8 +881,8 @@ class Translations$settings$en {
 	/// en: 'English'
 	String get languageEnglish => 'English';
 
-	/// en: 'Russian'
-	String get languageRussian => 'Russian';
+	/// en: 'Русский'
+	String get languageRussian => 'Русский';
 
 	/// en: 'Discovery'
 	String get discovery => 'Discovery';
@@ -997,6 +1122,42 @@ class Translations$addFolder$en {
 	String get gotIt => 'Got it';
 }
 
+// Path: overview.grantAccessSheet
+class Translations$overview$grantAccessSheet$en {
+	Translations$overview$grantAccessSheet$en._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Allow access to your files'
+	String get title => 'Allow access to your files';
+
+	/// en: 'Android needs one permission for Mesh Market to read and write files on this device. Turn it on, then we'll check '{folder}' again.'
+	String body({required Object folder}) => 'Android needs one permission for Mesh Market to read and write files on this device. Turn it on, then we\'ll check \'${folder}\' again.';
+
+	/// en: 'Mesh Market asks the system for permission to manage files on this device.'
+	String get step1 => 'Mesh Market asks the system for permission to manage files on this device.';
+
+	/// en: 'We'll double-check this folder afterwards:'
+	String get step2 => 'We\'ll double-check this folder afterwards:';
+
+	/// en: 'Confirm on the system screen, then come back here.'
+	String get step3 => 'Confirm on the system screen, then come back here.';
+
+	/// en: 'Not now'
+	String get notNow => 'Not now';
+
+	/// en: 'Turn on access'
+	String get openSettings => 'Turn on access';
+
+	/// en: ''{folder}' still isn't reachable — check the path exists on this device.'
+	String stillMissing({required Object folder}) => '\'${folder}\' still isn\'t reachable — check the path exists on this device.';
+
+	/// en: 'Access granted'
+	String get granted => 'Access granted';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1033,6 +1194,36 @@ extension on Translations {
 			'overview.allEvents' => 'All activity',
 			'overview.noFolders' => 'Add a folder to start syncing files between your devices.',
 			'overview.noEvents' => 'Your recent sync activity will appear here.',
+			'overview.onboardingHeadline' => 'Two steps and your files travel by themselves',
+			'overview.onboardingBody' => 'Mesh Market syncs folders straight between your own devices. No account, no cloud.',
+			'overview.onboardingStep1Title' => 'Link a second device',
+			'overview.onboardingStep1Body' => 'Scan a QR code — takes about 20 seconds',
+			'overview.onboardingStep2Title' => 'Add a folder and choose devices',
+			'overview.onboardingStep2Body' => 'Available after the first step',
+			'overview.howItWorks' => 'How does it work?',
+			'overview.howItWorksBody1' => 'Mesh Market has no server of its own, not even for discovery. Your files travel straight between your own devices.',
+			'overview.howItWorksBody2' => 'On the same network, devices find each other over mDNS. Across the internet, they find each other through the BitTorrent DHT, using an address derived from your folder\'s secret — no account, no directory of you anywhere.',
+			'overview.howItWorksBody3' => 'A QR scan exchanges device identity directly when you want to pair by hand. Every file is encrypted before it leaves the device.',
+			'overview.problemsHeadline' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} thing needs you', other: '${n} things need you', ), 
+			'overview.problemsBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Sync is paused until this is fixed. It takes one tap.', other: 'Sync is paused until these are fixed. Each takes one tap.', ), 
+			'overview.needsAction' => 'NEEDS ACTION',
+			'overview.problemMissingAccessTitle' => 'Missing folder access',
+			'overview.problemMissingAccessBody' => ({required Object folder}) => '\'${folder}\' can\'t be reached on this device.',
+			'overview.problemUnsharedTitle' => 'Not shared with any device',
+			'overview.problemUnsharedBody' => ({required Object folder}) => '\'${folder}\' isn\'t syncing anywhere yet.',
+			'overview.problemConflictTitle' => 'Conflicting changes',
+			'overview.problemConflictBody' => ({required Object folder}) => '\'${folder}\' has unresolved conflicts.',
+			'overview.grantAccess' => 'Grant access',
+			'overview.later' => 'Later',
+			'overview.grantAccessSheet.title' => 'Allow access to your files',
+			'overview.grantAccessSheet.body' => ({required Object folder}) => 'Android needs one permission for Mesh Market to read and write files on this device. Turn it on, then we\'ll check \'${folder}\' again.',
+			'overview.grantAccessSheet.step1' => 'Mesh Market asks the system for permission to manage files on this device.',
+			'overview.grantAccessSheet.step2' => 'We\'ll double-check this folder afterwards:',
+			'overview.grantAccessSheet.step3' => 'Confirm on the system screen, then come back here.',
+			'overview.grantAccessSheet.notNow' => 'Not now',
+			'overview.grantAccessSheet.openSettings' => 'Turn on access',
+			'overview.grantAccessSheet.stillMissing' => ({required Object folder}) => '\'${folder}\' still isn\'t reachable — check the path exists on this device.',
+			'overview.grantAccessSheet.granted' => 'Access granted',
 			'devices.title' => 'Paired devices',
 			'devices.linkDevice' => 'Link a device',
 			'devices.linkDeviceHint' => 'QR code, device code, or tap two phones together',
@@ -1057,7 +1248,7 @@ extension on Translations {
 			'folders.accessTitle' => ({required Object folder}) => 'Who syncs “${folder}”',
 			'folders.accessHint' => 'Only your paired devices can be here. Enable one to start syncing this folder with it.',
 			'folders.done' => 'Done',
-			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Shared with no devices', one: 'Access: ${count} device', other: 'Access: ${count} devices', ),
+			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Shared with no devices', one: 'Access: ${count} device', other: 'Access: ${count} devices', ), 
 			'folders.notShared' => 'This folder is not shared yet',
 			'folders.noAccess' => 'No access to this folder',
 			'folders.notSharedHint' => 'This folder syncs nowhere yet.',
@@ -1073,6 +1264,7 @@ extension on Translations {
 			'folders.upToDate' => ({required Object size}) => 'Up to date · ${size}',
 			'folders.folderSize' => ({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Empty', one: '${size}', other: '${size}', ), 
 			'folders.scan' => 'Scan',
+			'folders.syncNow' => 'Sync now',
 			'folders.scanned' => ({required Object count}) => 'Scanned ${count} files',
 			'folders.alreadyAdded' => 'Folder already added',
 			'folders.openFolder' => 'Open folder',
@@ -1184,27 +1376,44 @@ extension on Translations {
 			'schedule.syncNowHint' => 'Sync immediately until you turn it off',
 			'schedule.scheduleTitle' => 'Schedule',
 			'schedule.scheduleHint' => 'Sync only on selected days and time windows',
-			'schedule.repeat' => 'Repeat',
-			'schedule.repeatDays' => 'Days',
-			'schedule.repeatMonths' => 'Months',
-			'schedule.every' => 'Every',
 			'schedule.window' => 'Sync window',
 			'schedule.minutes' => ({required Object n}) => '${n} min',
 			'schedule.timesTitle' => 'Start times',
 			'schedule.addTime' => 'Add time',
 			'schedule.active' => 'Syncing now',
 			'schedule.paused' => 'Paused',
+			'schedule.alwaysTitle' => 'Always keep in sync',
+			'schedule.alwaysHint' => 'Recommended. Changes travel as soon as they happen.',
+			'schedule.orOnSchedule' => 'OR ON A SCHEDULE',
+			'schedule.onlySelectedDays' => 'Only on selected days',
+			'schedule.onlySelectedDaysHint' => 'To save battery and mobile data',
+			'schedule.weekdayMon' => 'M',
+			'schedule.weekdayTue' => 'T',
+			'schedule.weekdayWed' => 'W',
+			'schedule.weekdayThu' => 'T',
+			'schedule.weekdayFri' => 'F',
+			'schedule.weekdaySat' => 'S',
+			'schedule.weekdaySun' => 'S',
+			'schedule.durationLabel' => ({required Object min}) => 'for ${min}',
+			'schedule.backgroundTitle' => 'Keep syncing in the background',
+			'schedule.backgroundHint' => 'Even when the app is closed',
 			'settings.appearanceSubtitle' => 'Theme, colour and language',
 			'settings.syncTitle' => 'Synchronization',
-			'settings.syncSubtitle' => 'Schedule and sync window',
+			'settings.syncSubtitle' => 'Always on, or a schedule',
 			'settings.discoverySubtitle' => 'How your devices find each other',
 			'settings.logsSubtitle' => 'Log file and history',
 			'settings.signalingSubtitle' => 'STUN / TURN relay servers',
 			'settings.appearance' => 'Appearance',
+			'settings.themeSystem' => 'System',
+			'settings.themeLight' => 'Light',
+			'settings.themeDark' => 'Dark',
+			'settings.themeSystemHint' => 'System: follows your device setting.',
+			'settings.themeLightHint' => 'Light: always uses the light theme.',
+			'settings.themeDarkHint' => 'Dark: always uses the dark theme.',
 			'settings.languageTitle' => 'Language',
 			'settings.languageSubtitle' => 'Interface language',
 			'settings.languageEnglish' => 'English',
-			'settings.languageRussian' => 'Russian',
+			'settings.languageRussian' => 'Русский',
 			'settings.discovery' => 'Discovery',
 			'settings.lanTitle' => 'Local network (mDNS)',
 			'settings.lanSubtitle' => 'Find peers on the same network',

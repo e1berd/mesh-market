@@ -32,6 +32,45 @@ overview:
   allEvents: Все события
   noFolders: Добавьте папку, чтобы синхронизировать файлы между устройствами.
   noEvents: Здесь появятся последние события синхронизации.
+  onboardingHeadline: Два шага — и файлы поедут сами
+  onboardingBody: Mesh Market синхронизирует папки напрямую между вашими устройствами. Без аккаунта и без облака.
+  onboardingStep1Title: Свяжите второе устройство
+  onboardingStep1Body: Отсканируйте QR-код — это около 20 секунд
+  onboardingStep2Title: Добавьте папку и выберите устройства
+  onboardingStep2Body: Станет доступно после первого шага
+  howItWorks: Как это работает?
+  howItWorksBody1: У Mesh Market нет собственного сервера — даже для обнаружения устройств. Файлы едут напрямую между вашими устройствами.
+  howItWorksBody2: В одной сети устройства находят друг друга через mDNS. Через интернет — через BitTorrent DHT, по адресу, полученному из секрета папки. Никакого аккаунта и каталога пользователей.
+  howItWorksBody3: QR-код напрямую обменивается идентичностью устройств при ручном сопряжении. Каждый файл шифруется до того, как покинет устройство.
+  problemsHeadline:
+    one: '{n} проблема требует вас'
+    few: '{n} проблемы требуют вас'
+    many: '{n} проблем требуют вас'
+    other: '{n} проблемы требуют вас'
+  problemsBody:
+    one: Пока эта проблема не решена, синхронизация стоит. Решается одним нажатием.
+    few: Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.
+    many: Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.
+    other: Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.
+  needsAction: ТРЕБУЕТСЯ ДЕЙСТВИЕ
+  problemMissingAccessTitle: Нет доступа к папке
+  problemMissingAccessBody: '«{folder}» недоступна на этом устройстве.'
+  problemUnsharedTitle: Не расшарена ни с одним устройством
+  problemUnsharedBody: '«{folder}» пока никуда не синхронизируется.'
+  problemConflictTitle: Конфликтующие изменения
+  problemConflictBody: 'В «{folder}» есть неразрешённые конфликты.'
+  grantAccess: Выдать доступ
+  later: Позже
+  grantAccessSheet:
+    title: Разрешить доступ к файлам
+    body: Android требует одно разрешение, чтобы Mesh Market мог читать и записывать файлы на этом устройстве. Включите его — и мы снова проверим «{folder}».
+    step1: Mesh Market запросит у системы разрешение на управление файлами на этом устройстве.
+    step2: 'Затем мы ещё раз проверим эту папку:'
+    step3: Подтвердите на системном экране и вернитесь сюда.
+    notNow: Не сейчас
+    openSettings: Включить доступ
+    stillMissing: '«{folder}» всё ещё недоступна — проверьте, что папка существует на этом устройстве.'
+    granted: Доступ разрешён
 
 devices:
   title: Связанные устройства
@@ -91,6 +130,7 @@ folders:
     many: '{size}'
     other: '{size}'
   scan: Сканировать
+  syncNow: Синхронизировать сейчас
   scanned: 'Просканировано файлов: {count}'
   alreadyAdded: Папка уже добавлена
   openFolder: Открыть папку
@@ -214,29 +254,46 @@ schedule:
   syncNowHint: Включить синхронизацию немедленно, пока не выключите
   scheduleTitle: Расписание
   scheduleHint: Синхронизировать только в заданные дни и окна времени
-  repeat: Повтор
-  repeatDays: Дни
-  repeatMonths: Месяцы
-  every: Каждые
   window: Окно синхронизации
   minutes: '{n} мин'
   timesTitle: Время запуска
   addTime: Добавить время
   active: Идёт синхронизация
   paused: На паузе
+  alwaysTitle: Синхронизировать постоянно
+  alwaysHint: Рекомендуется. Изменения уезжают сразу.
+  orOnSchedule: ИЛИ ПО РАСПИСАНИЮ
+  onlySelectedDays: Только в выбранные дни
+  onlySelectedDaysHint: Чтобы экономить батарею и мобильный трафик
+  weekdayMon: Пн
+  weekdayTue: Вт
+  weekdayWed: Ср
+  weekdayThu: Чт
+  weekdayFri: Пт
+  weekdaySat: Сб
+  weekdaySun: Вс
+  durationLabel: 'на {min}'
+  backgroundTitle: Синхронизировать в фоне
+  backgroundHint: Даже когда приложение закрыто
 
 settings:
   appearanceSubtitle: Тема, цвет и язык
   syncTitle: Синхронизация
-  syncSubtitle: Расписание и окно синхронизации
+  syncSubtitle: Всегда или по расписанию
   discoverySubtitle: Как устройства находят друг друга
   logsSubtitle: Файл логов и история
   signalingSubtitle: Ретрансляция через STUN / TURN
 
   appearance: Внешний вид
+  themeSystem: Системная
+  themeLight: Светлая
+  themeDark: Тёмная
+  themeSystemHint: 'Системная: следует настройке устройства.'
+  themeLightHint: 'Светлая: всегда светлая тема.'
+  themeDarkHint: 'Тёмная: всегда тёмная тема.'
   languageTitle: Язык
   languageSubtitle: Язык интерфейса
-  languageEnglish: Английский
+  languageEnglish: English
   languageRussian: Русский
 
   discovery: Обнаружение

@@ -8,7 +8,6 @@ import '../core/config.dart';
 import '../i18n/strings.g.dart';
 
 const _prefsKey = 'app_config';
-final _epoch = DateTime(1970);
 
 SharedPreferences? _initialPrefs;
 AppConfig? _initialConfig;
@@ -137,12 +136,9 @@ class ConfigNotifier extends Notifier<AppConfig> {
     _save();
   }
 
-  void setScheduleCadence(SyncScheduleUnit unit, int every) {
-    state = state.copyWith(
-      scheduleUnit: unit,
-      scheduleEvery: every < 1 ? 1 : every,
-      scheduleAnchorDay: _localEpochDay(DateTime.now()),
-    );
+  void setScheduleWeekdays(Set<int> weekdays) {
+    if (weekdays.isEmpty) return;
+    state = state.copyWith(scheduleWeekdays: weekdays);
     _save();
   }
 
@@ -193,11 +189,6 @@ List<int> _normalizeTimes(List<int> values) {
     for (final value in values) value.clamp(0, 1439).toInt(),
   }.toList()..sort();
   return times.isEmpty ? const [720] : times;
-}
-
-int _localEpochDay(DateTime date) {
-  final localDate = DateTime(date.year, date.month, date.day);
-  return localDate.difference(_epoch).inDays;
 }
 
 AppConfig _readConfig(SharedPreferences prefs) {

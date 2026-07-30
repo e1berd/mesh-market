@@ -22,12 +22,16 @@ class _MemoryLink implements PeerLink {
   final String peerId;
   final StreamController<SyncMessage> _outgoing;
   final Stream<SyncMessage> _incoming;
+  final sent = <SyncMessage>[];
 
   @override
   Stream<SyncMessage> get incoming => _incoming;
 
   @override
-  Future<void> send(SyncMessage message) async => _outgoing.add(message);
+  Future<void> send(SyncMessage message) async {
+    sent.add(message);
+    if (!_outgoing.isClosed) _outgoing.add(message);
+  }
 
   @override
   Future<void> close() async => _outgoing.close();
@@ -161,6 +165,32 @@ void main() {
 
     expect(synced, isTrue);
     expect(File('${dirB.path}/data.bin').readAsBytesSync(), equals(updated));
+  });
+
+  test('does not request file blocks when indexes already match', () async {
+    final fileA = File('${dirA.path}/same.txt')..writeAsStringSync('same');
+    File('${dirB.path}/same.txt').writeAsBytesSync(fileA.readAsBytesSync());
+    final (engineA, indexA, storeA) = await engine('A', dirA);
+    final (engineB, indexB, _) = await engine('B', dirB);
+    await FolderScanner(deviceId: 'A', index: indexA, store: storeA).scan();
+    await indexB.put((await indexA.get('same.txt'))!);
+
+    final (linkA, linkB) = _linkPair();
+    final runA = engineA.sync(linkA);
+    final runB = engineB.sync(linkB);
+    final compared = await _await(
+      () async =>
+          linkA.sent.any((message) => message is IndexSnapshot) &&
+          linkB.sent.any((message) => message is IndexSnapshot),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await linkA.close();
+    await linkB.close();
+    await Future.wait([runA, runB]);
+
+    expect(compared, isTrue);
+    expect([...linkA.sent, ...linkB.sent].whereType<WantBlock>(), isEmpty);
+    expect([...linkA.sent, ...linkB.sent].whereType<BlockPayload>(), isEmpty);
   });
 
   test('concurrent edits keep local and write a conflict copy', () async {

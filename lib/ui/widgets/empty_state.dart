@@ -11,12 +11,16 @@ class EmptyState extends StatefulWidget {
     required this.title,
     this.message,
     this.action,
+    this.containerColor,
+    this.iconColor,
   });
 
   final IconData icon;
   final String title;
   final String? message;
   final Widget? action;
+  final Color? containerColor;
+  final Color? iconColor;
 
   @override
   State<EmptyState> createState() => _EmptyStateState();
@@ -63,13 +67,13 @@ class _EmptyStateState extends State<EmptyState>
                       width: 96,
                       height: 88,
                       decoration: BoxDecoration(
-                        color: colors.primaryContainer,
+                        color: widget.containerColor ?? colors.primaryContainer,
                         borderRadius: BorderRadius.circular(32),
                       ),
                       child: Icon(
                         widget.icon,
                         size: 40,
-                        color: colors.onPrimaryContainer,
+                        color: widget.iconColor ?? colors.onPrimaryContainer,
                       ),
                     ),
                   ),

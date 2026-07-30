@@ -172,6 +172,12 @@ class FoldersNotifier extends AsyncNotifier<List<FolderConfig>> {
     return controller.folderSize(folder.id);
   }
 
+  Future<void> syncNow(FolderConfig folder) async {
+    final controller = await ref.read(syncControllerProvider.future);
+    await controller.syncFolder(folder.id);
+    ref.invalidate(folderSizeProvider(folder.id));
+  }
+
   Future<void> _persist(List<FolderConfig> folders) async {
     await _file.writeAsString(foldersToJson(folders));
     state = AsyncData(folders);

@@ -12,15 +12,16 @@ import '../state/app_providers.dart';
 import '../state/folders_provider.dart';
 import '../state/incoming_pair_provider.dart';
 import '../state/incoming_share_provider.dart';
+import '../state/overview_problems_provider.dart';
 import '../state/peers_provider.dart';
 import '../state/sync_provider.dart';
 import 'screens/activity_screen.dart';
-import 'screens/add_folder_screen.dart';
 import 'screens/devices_screen.dart';
 import 'screens/folders_screen.dart';
 import 'screens/overview_screen.dart';
 import 'screens/pair_screen.dart';
 import 'screens/settings_screen.dart';
+import 'widgets/add_folder_action.dart';
 import 'widgets/expressive.dart';
 
 const _railWidth = 104.0;
@@ -35,14 +36,16 @@ class _Destination {
     this.selectedIcon,
     this.titleLabel,
     this.navLabel,
-    this.screen,
-  );
+    this.screen, {
+    this.showBadge = false,
+  });
 
   final IconData icon;
   final IconData selectedIcon;
   final String titleLabel;
   final String navLabel;
   final Widget screen;
+  final bool showBadge;
 }
 
 List<_Destination> _destinations(
@@ -52,6 +55,7 @@ List<_Destination> _destinations(
   required VoidCallback onShowActivity,
   required VoidCallback onSyncNow,
   required ValueListenable<ActivityFilter> activityFilter,
+  required bool foldersHasProblems,
 }) => [
   _Destination(
     Icons.home_outlined,
@@ -71,6 +75,7 @@ List<_Destination> _destinations(
     t.nav.folders,
     t.navShort.folders,
     FoldersScreen(),
+    showBadge: foldersHasProblems,
   ),
   _Destination(
     Icons.devices_outlined,
@@ -120,16 +125,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     _showPair = false;
   });
 
-  Future<void> _addFolder() async {
-    if (!await ensureStorageAccess()) {
-      if (mounted) context.showSnackBar(context.t.folders.storageDenied);
-      return;
-    }
-    final path = await FilePicker.platform.getDirectoryPath();
-    if (path != null && mounted) {
-      await showAddFolderFlow(context, resolveAndroidDirectory(path));
-    }
-  }
+  Future<void> _addFolder() => addFolderFlow(context);
 
   Future<void> _confirmPair(IncomingPair pending) async {
     final t = context.t;
@@ -245,6 +241,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
 
     void syncNow() => ref.read(configProvider.notifier).setSyncNow(true);
+    final foldersHasProblems =
+        ref.watch(overviewProblemsProvider).value?.isNotEmpty ?? false;
     final destinations = _destinations(
       context.t,
       onAddFolder: _addFolder,
@@ -252,6 +250,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       onShowActivity: () => _select(3),
       onSyncNow: syncNow,
       activityFilter: _activityFilter,
+      foldersHasProblems: foldersHasProblems,
     );
     final active = destinations[_index];
     final colors = context.colors;
@@ -381,8 +380,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             destinations: [
               for (final d in destinations)
                 NavigationDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
+                  icon: _NavIcon(icon: d.icon, showBadge: d.showBadge),
+                  selectedIcon: _NavIcon(
+                    icon: d.selectedIcon,
+                    showBadge: d.showBadge,
+                  ),
                   label: d.navLabel,
                 ),
             ],
@@ -564,10 +566,11 @@ class _ExpressiveRailDestinationState extends State<_ExpressiveRailDestination>
                           ),
                           child: Transform.scale(
                             scale: iconScale,
-                            child: Icon(
-                              widget.selected
+                            child: _NavIcon(
+                              icon: widget.selected
                                   ? widget.destination.selectedIcon
                                   : widget.destination.icon,
+                              showBadge: widget.destination.showBadge,
                               color: foreground,
                               size: iconSize,
                             ),
@@ -588,6 +591,44 @@ class _ExpressiveRailDestinationState extends State<_ExpressiveRailDestination>
   }
 
   double _lerpDouble(double a, double b, double t) => a + (b - a) * t;
+}
+
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({
+    required this.icon,
+    required this.showBadge,
+    this.color,
+    this.size,
+  });
+
+  final IconData icon;
+  final bool showBadge;
+  final Color? color;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconWidget = Icon(icon, color: color, size: size);
+    if (!showBadge) return iconWidget;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        iconWidget,
+        Positioned(
+          top: -2,
+          right: -4,
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: context.colors.error,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _RailLabel extends StatelessWidget {

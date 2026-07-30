@@ -2,7 +2,6 @@ import 'package:declar_ui/declar_ui.dart';
 import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
-import 'package:motor/motor.dart';
 
 import '../../core/byte_size.dart';
 import '../../core/models.dart';
@@ -10,12 +9,17 @@ import '../../core/pairing.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/open_path.dart';
 import '../../state/conflicts_provider.dart';
+import '../../state/folder_status.dart';
 import '../../state/folders_provider.dart';
 import '../../state/peers_provider.dart';
-import '../../state/share_controller.dart';
+import '../../state/sync_progress_provider.dart';
+import '../../sync/sync_event.dart';
+import '../widgets/add_folder_action.dart';
 import '../widgets/conflict_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
+import '../widgets/expressive_progress_bar.dart';
+import '../widgets/folder_access_sheet.dart';
 import '../widgets/m3e_options_menu.dart';
 
 class FoldersScreen extends ConsumerWidget {
@@ -51,6 +55,11 @@ class FoldersScreen extends ConsumerWidget {
             icon: Icons.create_new_folder_rounded,
             title: context.t.folders.empty,
             message: context.t.folders.emptyHint,
+            action: M3EButton.icon(
+              onPressed: () => addFolderFlow(context),
+              icon: const Icon(Icons.create_new_folder_rounded),
+              label: Text(context.t.folders.add),
+            ),
           );
         }
 
@@ -151,10 +160,11 @@ class _FolderTile extends ConsumerStatefulWidget {
 class _FolderTileState extends ConsumerState<_FolderTile> {
   bool _scanning = false;
 
-  Future<void> _scan() async {
+  Future<void> _syncNow() async {
+    if (_scanning) return;
     if (mounted) setState(() => _scanning = true);
     try {
-      await ref.read(foldersProvider.notifier).scan(widget.folder);
+      await ref.read(foldersProvider.notifier).syncNow(widget.folder);
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -172,12 +182,22 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
     final exists =
         ref.watch(folderExistsProvider(folder.localPath)).value ?? false;
     final scanning = _scanning || size.isLoading;
-    final statusColor = exists
-        ? colors.primaryContainer
-        : colors.errorContainer;
-    final statusForeground = exists
-        ? colors.onPrimaryContainer
-        : colors.onErrorContainer;
+    final progress = ref
+        .watch(syncProgressProvider)
+        .values
+        .where((entry) => entry.folderId == folder.id)
+        .firstOrNull;
+    final status = computeFolderStatus(
+      exists: exists,
+      scanning: scanning,
+      hasConflicts: conflicts.isNotEmpty,
+      shared: shared,
+    );
+    final (statusIcon, statusColor, statusForeground) = _statusAppearance(
+      colors,
+      status,
+      progress,
+    );
 
     return Column(
       crossAxisAlignment: .stretch,
@@ -220,13 +240,8 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
               actions: [
                 M3EMenuAction(
                   icon: Icons.sync_rounded,
-                  label: context.t.folders.scan,
-                  onSelected: _scan,
-                ),
-                M3EMenuAction(
-                  icon: Icons.group_rounded,
-                  label: context.t.folders.manageAccess,
-                  onSelected: () => showFolderAccessSheet(context, folder),
+                  label: context.t.folders.syncNow,
+                  onSelected: _syncNow,
                 ),
                 if (widget.showRemove)
                   M3EMenuAction(
@@ -244,42 +259,20 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: scanning ? colors.secondaryContainer : statusColor,
+              color: statusColor,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               children: [
-                Icon(
-                  scanning
-                      ? Icons.sync_rounded
-                      : exists
-                      ? Icons.check_circle_rounded
-                      : Icons.error_rounded,
-                  size: 20,
-                  color: scanning
-                      ? colors.onSecondaryContainer
-                      : statusForeground,
-                ),
+                Icon(statusIcon, size: 20, color: statusForeground),
                 const SizedBox(width: 8),
                 Expanded(
                   child: ExpressiveSwitcher(
-                    child: scanning
-                        ? Row(
-                            key: const ValueKey('folder-scanning'),
-                            mainAxisSize: .min,
-                            children: [
-                              const ExpressiveLoadingIndicator(
-                                constraints: BoxConstraints.tightFor(
-                                  width: 18,
-                                  height: 18,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(context.t.folders.scanning)
-                                  .size(13)
-                                  .weight(.w800)
-                                  .color(colors.onSecondaryContainer),
-                            ],
+                    child: status == FolderStatus.syncing
+                        ? _SyncingStatus(
+                            key: const ValueKey('folder-syncing'),
+                            progress: progress,
+                            foreground: statusForeground,
                           )
                         : Text(
                             exists
@@ -362,6 +355,80 @@ class _FolderTileState extends ConsumerState<_FolderTile> {
         context,
       ).showSnackBar(SnackBar(content: Text(context.t.folders.openFailed)));
     }
+  }
+}
+
+(IconData, Color, Color) _statusAppearance(
+  ColorScheme colors,
+  FolderStatus status,
+  SyncProgress? progress,
+) => switch (status) {
+  FolderStatus.missing => (
+    Icons.folder_off_rounded,
+    colors.errorContainer,
+    colors.onErrorContainer,
+  ),
+  FolderStatus.conflict => (
+    Icons.warning_amber_rounded,
+    colors.errorContainer,
+    colors.onErrorContainer,
+  ),
+  FolderStatus.unshared => (
+    Icons.person_off_rounded,
+    colors.tertiaryContainer,
+    colors.onTertiaryContainer,
+  ),
+  FolderStatus.syncing => (
+    progress?.direction == SyncDirection.outgoing
+        ? Icons.north_rounded
+        : Icons.south_rounded,
+    colors.secondaryContainer,
+    colors.onSecondaryContainer,
+  ),
+  FolderStatus.synced => (
+    Icons.check_circle_rounded,
+    colors.primaryContainer,
+    colors.onPrimaryContainer,
+  ),
+};
+
+class _SyncingStatus extends StatelessWidget {
+  const _SyncingStatus({
+    super.key,
+    required this.progress,
+    required this.foreground,
+  });
+
+  final SyncProgress? progress;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final known = progress != null && progress!.total > 0;
+    final label = known
+        ? context.t.folders.upToDate(
+            size: '${progress!.done}/${progress!.total}',
+          )
+        : context.t.folders.scanning;
+    return Row(
+      mainAxisSize: .min,
+      children: [
+        if (known)
+          Expanded(
+            child: ExpressiveProgressBar(
+              value: progress!.done / progress!.total,
+              color: foreground,
+              trackColor: foreground.withValues(alpha: .2),
+            ),
+          )
+        else
+          const ExpressiveLoadingIndicator(
+            constraints: BoxConstraints.tightFor(width: 18, height: 18),
+          ),
+        const SizedBox(width: 10),
+        Text(label).size(13).weight(.w800).color(foreground),
+      ],
+    );
   }
 }
 
@@ -532,332 +599,4 @@ int _desktopGridColumns(double available) {
 
 double _desktopGridWidth(double maxWidth, EdgeInsets padding) {
   return _desktopGridAvailable(maxWidth, padding);
-}
-
-void showFolderAccessSheet(BuildContext context, FolderConfig folder) {
-  if (context.width >= expressiveCompactBreakpoint) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => Dialog(
-        child: SizedBox(
-          width: 720,
-          height: 700,
-          child: _FolderAccessSheet(folderId: folder.id),
-        ),
-      ),
-    );
-    return;
-  }
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => FractionallySizedBox(
-      heightFactor: .82,
-      child: _FolderAccessSheet(folderId: folder.id),
-    ),
-  );
-}
-
-class _FolderAccessSheet extends ConsumerWidget {
-  const _FolderAccessSheet({required this.folderId});
-
-  final String folderId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final folders = ref.watch(foldersProvider).value ?? const <FolderConfig>[];
-    FolderConfig? match;
-    for (final folder in folders) {
-      if (folder.id == folderId) {
-        match = folder;
-        break;
-      }
-    }
-    if (match == null) return const SizedBox.shrink();
-    final current = match;
-
-    final peers =
-        ref.watch(pairedPeersProvider).value ?? const <PairingPayload>[];
-    final desktop = context.width >= expressiveCompactBreakpoint;
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: desktop
-                  ? const EdgeInsets.fromLTRB(28, 28, 28, 16)
-                  : const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: Column(
-                crossAxisAlignment: .stretch,
-                children: [
-                  Row(
-                    children: [
-                      ExpressiveIconContainer(
-                        icon: Icons.group_rounded,
-                        color: colors.primaryContainer,
-                        foregroundColor: colors.onPrimaryContainer,
-                        size: 56,
-                        radius: 20,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: .start,
-                          children: [
-                            Text(
-                              context.t.folders.accessTitle(
-                                folder: current.label,
-                              ),
-                            ).size(24).weight(.w800),
-                            const SizedBox(height: 6),
-                            Text(
-                              context.t.folders.accessHint,
-                            ).size(14).color(colors.onSurfaceVariant),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  if (peers.isEmpty)
-                    ExpressivePanel(
-                      child: Text(
-                        context.t.folders.noPeers,
-                      ).size(14).color(colors.onSurfaceVariant).align(.center),
-                    )
-                  else
-                    M3ECardList(
-                      itemCount: peers.length,
-                      itemBuilder: (_, index) =>
-                          _PeerAccessTile(folder: current, peer: peers[index]),
-                      outerRadius: expressiveListOuterRadius,
-                      innerRadius: expressiveListInnerRadius,
-                      gap: 8,
-                      color: colors.surfaceContainer,
-                      padding: EdgeInsets.zero,
-                      margin: EdgeInsets.zero,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: desktop
-                ? const EdgeInsets.fromLTRB(28, 12, 28, 28)
-                : const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(context.t.iceDialog.cancel),
-                ),
-                const SizedBox(width: 10),
-                M3EButton(
-                  onPressed: () => Navigator.pop(context),
-                  size: .md,
-                  child: Text(context.t.folders.done),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PeerAccessTile extends ConsumerWidget {
-  const _PeerAccessTile({required this.folder, required this.peer});
-
-  final FolderConfig folder;
-  final PairingPayload peer;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasAccess = folder.peerIds.contains(peer.deviceId);
-    final peerConfig = folder.peer(peer.deviceId);
-    final controls = _AnimatedPermissionControls(
-      visible: hasAccess && peerConfig != null,
-      canSend: peerConfig?.canSend ?? false,
-      canReceive: peerConfig?.canReceive ?? false,
-      onChanged: (selected) => ref
-          .read(foldersProvider.notifier)
-          .updatePeer(
-            folder.id,
-            peer.deviceId,
-            canSend: selected.contains(0),
-            canReceive: selected.contains(1),
-          ),
-    );
-    final desktop = context.width >= expressiveCompactBreakpoint;
-
-    return Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          Row(
-            children: [
-              ExpressiveIconContainer(
-                icon: Icons.devices_rounded,
-                color: hasAccess
-                    ? context.colors.primaryContainer
-                    : context.colors.surfaceContainerHighest,
-                foregroundColor: hasAccess
-                    ? context.colors.onPrimaryContainer
-                    : context.colors.onSurfaceVariant,
-                size: 48,
-                radius: 16,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Text(
-                      peer.name,
-                    ).size(15).weight(.w800).maxLines(1).overflow(.ellipsis),
-                    const SizedBox(height: 3),
-                    Text(
-                          hasAccess
-                              ? context.t.folders.access
-                              : context.t.folders.noAccess,
-                        )
-                        .size(12)
-                        .color(context.colors.onSurfaceVariant)
-                        .maxLines(1)
-                        .overflow(.ellipsis),
-                  ],
-                ),
-              ),
-              if (desktop) controls,
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Switch(
-                  value: hasAccess,
-                  onChanged: (granted) =>
-                      _toggleAccess(ref, folder, peer, granted),
-                ),
-              ),
-            ],
-          ),
-          if (!desktop) controls,
-        ],
-      ),
-    );
-  }
-
-  void _toggleAccess(
-    WidgetRef ref,
-    FolderConfig folder,
-    PairingPayload peer,
-    bool granted,
-  ) {
-    if (granted) {
-      ref.read(shareControllerProvider).shareWith(folder, peer);
-    } else {
-      ref.read(foldersProvider.notifier).removePeer(folder.id, peer.deviceId);
-    }
-  }
-}
-
-class _AnimatedPermissionControls extends StatefulWidget {
-  const _AnimatedPermissionControls({
-    required this.visible,
-    required this.canSend,
-    required this.canReceive,
-    required this.onChanged,
-  });
-
-  final bool visible;
-  final bool canSend;
-  final bool canReceive;
-  final ValueChanged<Set<int>> onChanged;
-
-  @override
-  State<_AnimatedPermissionControls> createState() =>
-      _AnimatedPermissionControlsState();
-}
-
-class _AnimatedPermissionControlsState
-    extends State<_AnimatedPermissionControls>
-    with SingleTickerProviderStateMixin {
-  late final SingleMotionController _motion;
-
-  @override
-  void initState() {
-    super.initState();
-    _motion = SingleMotionController(
-      motion: M3EMotion.expressiveSpatialDefault.toMotion(),
-      vsync: this,
-      initialValue: widget.visible ? 1 : 0,
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _AnimatedPermissionControls oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.visible != widget.visible) {
-      _motion.animateTo(widget.visible ? 1 : 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = <int>{if (widget.canSend) 0, if (widget.canReceive) 1};
-    return AnimatedBuilder(
-      animation: _motion,
-      child: IgnorePointer(
-        ignoring: !widget.visible,
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: context.width >= expressiveCompactBreakpoint ? 16 : 0,
-            top: context.width < expressiveCompactBreakpoint ? 18 : 0,
-          ),
-          child: _group(context, selected),
-        ),
-      ),
-      builder: (context, child) {
-        final value = _motion.value.clamp(0.0, 1.0);
-        return ClipRect(
-          child: Align(
-            widthFactor: value,
-            heightFactor: value,
-            alignment: Alignment.centerRight,
-            child: Opacity(opacity: value, child: child),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _group(BuildContext context, Set<int> selected) {
-    final group = M3EToggleButtonGroup(
-      type: .connected,
-      style: .filled,
-      size: .sm,
-      selectedIndices: selected,
-      onSelectedIndicesChanged: widget.onChanged,
-      actions: [
-        M3EToggleButtonGroupAction(
-          icon: const Icon(Icons.north_rounded, size: 17),
-          label: Text(context.t.folders.send),
-        ),
-        M3EToggleButtonGroupAction(
-          icon: const Icon(Icons.south_rounded, size: 17),
-          label: Text(context.t.folders.receive),
-        ),
-      ],
-    );
-    return group;
-  }
 }

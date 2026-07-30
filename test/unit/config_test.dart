@@ -30,4 +30,23 @@ void main() {
     expect(config.scheduleTimes, [23 * 60 + 30]);
     expect(config.scheduleWindowMinutes, 60);
   });
+
+  test('migrates legacy cadence schedule to every weekday', () {
+    final config = AppConfig.fromJson({
+      'syncNow': false,
+      'scheduleEnabled': true,
+      'scheduleUnit': 'months',
+      'scheduleEvery': 2,
+      'scheduleAnchorDay': 12345,
+    });
+
+    expect(config.scheduleWeekdays, allWeekdays);
+  });
+
+  test('round-trips scheduleWeekdays through json', () {
+    const config = AppConfig(scheduleWeekdays: {1, 3, 5});
+    final restored = AppConfig.fromJson(config.toJson());
+
+    expect(restored.scheduleWeekdays, {1, 3, 5});
+  });
 }

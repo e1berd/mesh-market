@@ -86,6 +86,9 @@ class SyncService {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   final _active = <String>{};
   final _sessions = <({String folderId, SyncEngine engine, PeerLink link})>[];
+  final _manualSyncs = <String>{};
+  final _forcedDiscovery = <String>{};
+  final _forcedDiscoveryTimers = <String, Timer>{};
   final _debounce = <String, Timer>{};
   final _seen =
       <String, ({InternetAddress address, int port, int? syncPort})>{};
@@ -287,7 +290,7 @@ class SyncService {
   }
 
   Future<void> _dialOffline(PairingPayload peer, FolderRuntime folder) async {
-    final key = '${peer.deviceId}/${folder.config.id}';
+    final key = _syncKey(peer.deviceId, folder.config.id);
     if (_active.contains(key)) return;
     _active.add(key);
     try {
@@ -436,7 +439,7 @@ class SyncService {
           await dht.start();
           _subscriptions.add(
             dht.peers.listen((peer) {
-              if (!_syncActive) return;
+              if (!_syncActive && !_forcedDiscovery.contains(folderId)) return;
               final current = _folderById(folderId);
               if (current != null) {
                 _dial(peer.address, peer.port, current, syncPort: null);
@@ -475,6 +478,34 @@ class SyncService {
   Future<void> rescanFolder(String folderId) async {
     final folder = _folderById(folderId);
     if (folder != null) await _rescan(folder);
+  }
+
+  Future<void> syncFolder(String folderId) async {
+    if (!_manualSyncs.add(folderId)) return;
+    try {
+      final folder = _folderById(folderId);
+      if (folder == null) return;
+      await _rescan(folder);
+      _forceDiscovery(folderId);
+      for (final peerId in folder.config.peerIds) {
+        redial(folderId, peerId);
+      }
+    } finally {
+      _manualSyncs.remove(folderId);
+    }
+  }
+
+  void _forceDiscovery(String folderId) {
+    if (!config.dhtDiscovery) return;
+    _forcedDiscovery.add(folderId);
+    _forcedDiscoveryTimers[folderId]?.cancel();
+    _forcedDiscoveryTimers[folderId] = Timer(
+      const Duration(seconds: 45),
+      () {
+        _forcedDiscovery.remove(folderId);
+        _forcedDiscoveryTimers.remove(folderId);
+      },
+    );
   }
 
   void redial(String folderId, String peerId) {
@@ -683,6 +714,10 @@ class SyncService {
       _log('dial got hello from ${hello.deviceId}');
       _refreshPeer(hello.payload);
       _endpoints[hello.deviceId] = (address: address, port: port);
+      if (!_canStart(hello.deviceId, folder.config.id)) {
+        await channel.close();
+        return;
+      }
       final peerSyncPort = hello.syncPort ?? syncPort;
       final peerSyncAddress = hello.syncAddress != null
           ? InternetAddress.tryParse(hello.syncAddress!) ?? address
@@ -1057,7 +1092,7 @@ class SyncService {
   }
 
   Future<void> _acceptBluetooth(BluetoothIncomingLink incoming) async {
-    final key = '${incoming.peerId}/${incoming.folderId}';
+    final key = _syncKey(incoming.peerId, incoming.folderId);
     var activeAdded = false;
     try {
       final folder = _folderById(incoming.folderId);
@@ -1092,7 +1127,7 @@ class SyncService {
   }
 
   Future<void> _acceptMultipeer(MultipeerIncomingLink incoming) async {
-    final key = '${incoming.peerId}/${incoming.folderId}';
+    final key = _syncKey(incoming.peerId, incoming.folderId);
     var activeAdded = false;
     try {
       final folder = _folderById(incoming.folderId);
@@ -1127,7 +1162,7 @@ class SyncService {
   }
 
   Future<void> _acceptTcp(DirectTcpIncomingLink incoming) async {
-    final key = '${incoming.peerId}/${incoming.folderId}';
+    final key = _syncKey(incoming.peerId, incoming.folderId);
     var activeAdded = false;
     try {
       final folder = _folderById(incoming.folderId);
@@ -1396,6 +1431,9 @@ class SyncService {
   Future<void> stop() async {
     _offlineTimer?.cancel();
     _relayTimer?.cancel();
+    for (final timer in _forcedDiscoveryTimers.values) {
+      timer.cancel();
+    }
     for (final timer in _debounce.values) {
       timer.cancel();
     }

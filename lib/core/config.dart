@@ -18,7 +18,7 @@ class IceServer {
 
 const defaultIceServers = [IceServer(url: 'stun:stun.l.google.com:19302')];
 
-enum SyncScheduleUnit { days, months }
+const allWeekdays = {1, 2, 3, 4, 5, 6, 7};
 
 class AppConfig {
   const AppConfig({
@@ -39,9 +39,7 @@ class AppConfig {
     this.syncInBackground = true,
     this.syncNow = true,
     this.scheduleEnabled = false,
-    this.scheduleUnit = SyncScheduleUnit.days,
-    this.scheduleEvery = 1,
-    this.scheduleAnchorDay = 0,
+    this.scheduleWeekdays = allWeekdays,
     this.scheduleTimes = const [720],
     this.scheduleWindowMinutes = 30,
     this.activityLogPath,
@@ -65,9 +63,7 @@ class AppConfig {
   final bool syncInBackground;
   final bool syncNow;
   final bool scheduleEnabled;
-  final SyncScheduleUnit scheduleUnit;
-  final int scheduleEvery;
-  final int scheduleAnchorDay;
+  final Set<int> scheduleWeekdays;
   final List<int> scheduleTimes;
   final int scheduleWindowMinutes;
   final String? activityLogPath;
@@ -91,9 +87,7 @@ class AppConfig {
     bool? syncInBackground,
     bool? syncNow,
     bool? scheduleEnabled,
-    SyncScheduleUnit? scheduleUnit,
-    int? scheduleEvery,
-    int? scheduleAnchorDay,
+    Set<int>? scheduleWeekdays,
     List<int>? scheduleTimes,
     int? scheduleWindowMinutes,
     String? activityLogPath,
@@ -116,9 +110,7 @@ class AppConfig {
     syncInBackground: syncInBackground ?? this.syncInBackground,
     syncNow: syncNow ?? this.syncNow,
     scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
-    scheduleUnit: scheduleUnit ?? this.scheduleUnit,
-    scheduleEvery: scheduleEvery ?? this.scheduleEvery,
-    scheduleAnchorDay: scheduleAnchorDay ?? this.scheduleAnchorDay,
+    scheduleWeekdays: scheduleWeekdays ?? this.scheduleWeekdays,
     scheduleTimes: scheduleTimes ?? this.scheduleTimes,
     scheduleWindowMinutes: scheduleWindowMinutes ?? this.scheduleWindowMinutes,
     activityLogPath: activityLogPath ?? this.activityLogPath,
@@ -151,9 +143,7 @@ class AppConfig {
     'syncInBackground': syncInBackground,
     'syncNow': syncNow,
     'scheduleEnabled': scheduleEnabled,
-    'scheduleUnit': scheduleUnit.name,
-    'scheduleEvery': scheduleEvery,
-    'scheduleAnchorDay': scheduleAnchorDay,
+    'scheduleWeekdays': (scheduleWeekdays.toList()..sort()),
     'scheduleTimes': scheduleTimes,
     'scheduleWindowMinutes': scheduleWindowMinutes,
     if (activityLogPath != null) 'activityLogPath': activityLogPath,
@@ -192,9 +182,7 @@ class AppConfig {
       syncInBackground: json['syncInBackground'] as bool? ?? true,
       syncNow: json['syncNow'] as bool? ?? true,
       scheduleEnabled: json['scheduleEnabled'] as bool? ?? false,
-      scheduleUnit: _scheduleUnitFromJson(json['scheduleUnit']),
-      scheduleEvery: _positive(json['scheduleEvery'] as int? ?? 1),
-      scheduleAnchorDay: json['scheduleAnchorDay'] as int? ?? 0,
+      scheduleWeekdays: _scheduleWeekdays(json['scheduleWeekdays']),
       scheduleTimes: _scheduleTimes(
         rawTimes?.whereType<int>().toList() ?? [legacyStart],
       ),
@@ -208,13 +196,12 @@ class AppConfig {
   }
 }
 
-SyncScheduleUnit _scheduleUnitFromJson(Object? value) {
-  if (value is String) {
-    for (final unit in SyncScheduleUnit.values) {
-      if (unit.name == value) return unit;
-    }
+Set<int> _scheduleWeekdays(Object? value) {
+  if (value is List) {
+    final days = value.whereType<int>().where((d) => d >= 1 && d <= 7).toSet();
+    if (days.isNotEmpty) return days;
   }
-  return SyncScheduleUnit.days;
+  return allWeekdays;
 }
 
 int _legacyWindowMinutes(int start, int end) {

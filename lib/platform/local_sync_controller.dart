@@ -49,7 +49,9 @@ class LocalSyncController implements SyncController {
 
   void _resolve(String id, bool accepted) {
     final completer = _pending.remove(id);
-    if (completer != null && !completer.isCompleted) completer.complete(accepted);
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(accepted);
+    }
   }
 
   @override
@@ -85,6 +87,8 @@ class LocalSyncController implements SyncController {
   Future<int> folderSize(String folderId) => _host.folderSize(folderId);
   @override
   Future<void> rescan(String folderId) => _host.rescan(folderId);
+  @override
+  Future<void> syncFolder(String folderId) => _host.syncFolder(folderId);
 
   @override
   Future<void> redial(String folderId, String peerId) async =>

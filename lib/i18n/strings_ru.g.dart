@@ -104,6 +104,38 @@ class _Translations$overview$ru implements Translations$overview$en {
 	@override String get allEvents => 'Все события';
 	@override String get noFolders => 'Добавьте папку, чтобы синхронизировать файлы между устройствами.';
 	@override String get noEvents => 'Здесь появятся последние события синхронизации.';
+	@override String get onboardingHeadline => 'Два шага — и файлы поедут сами';
+	@override String get onboardingBody => 'Mesh Market синхронизирует папки напрямую между вашими устройствами. Без аккаунта и без облака.';
+	@override String get onboardingStep1Title => 'Свяжите второе устройство';
+	@override String get onboardingStep1Body => 'Отсканируйте QR-код — это около 20 секунд';
+	@override String get onboardingStep2Title => 'Добавьте папку и выберите устройства';
+	@override String get onboardingStep2Body => 'Станет доступно после первого шага';
+	@override String get howItWorks => 'Как это работает?';
+	@override String get howItWorksBody1 => 'У Mesh Market нет собственного сервера — даже для обнаружения устройств. Файлы едут напрямую между вашими устройствами.';
+	@override String get howItWorksBody2 => 'В одной сети устройства находят друг друга через mDNS. Через интернет — через BitTorrent DHT, по адресу, полученному из секрета папки. Никакого аккаунта и каталога пользователей.';
+	@override String get howItWorksBody3 => 'QR-код напрямую обменивается идентичностью устройств при ручном сопряжении. Каждый файл шифруется до того, как покинет устройство.';
+	@override String problemsHeadline({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: '${n} проблема требует вас',
+		few: '${n} проблемы требуют вас',
+		many: '${n} проблем требуют вас',
+		other: '${n} проблемы требуют вас',
+	);
+	@override String problemsBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'Пока эта проблема не решена, синхронизация стоит. Решается одним нажатием.',
+		few: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.',
+		many: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.',
+		other: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.',
+	);
+	@override String get needsAction => 'ТРЕБУЕТСЯ ДЕЙСТВИЕ';
+	@override String get problemMissingAccessTitle => 'Нет доступа к папке';
+	@override String problemMissingAccessBody({required Object folder}) => '«${folder}» недоступна на этом устройстве.';
+	@override String get problemUnsharedTitle => 'Не расшарена ни с одним устройством';
+	@override String problemUnsharedBody({required Object folder}) => '«${folder}» пока никуда не синхронизируется.';
+	@override String get problemConflictTitle => 'Конфликтующие изменения';
+	@override String problemConflictBody({required Object folder}) => 'В «${folder}» есть неразрешённые конфликты.';
+	@override String get grantAccess => 'Выдать доступ';
+	@override String get later => 'Позже';
+	@override late final _Translations$overview$grantAccessSheet$ru grantAccessSheet = _Translations$overview$grantAccessSheet$ru._(_root);
 }
 
 // Path: devices
@@ -180,6 +212,7 @@ class _Translations$folders$ru implements Translations$folders$en {
 		other: '${size}',
 	);
 	@override String get scan => 'Сканировать';
+	@override String get syncNow => 'Синхронизировать сейчас';
 	@override String scanned({required Object count}) => 'Просканировано файлов: ${count}';
 	@override String get alreadyAdded => 'Папка уже добавлена';
 	@override String get openFolder => 'Открыть папку';
@@ -332,16 +365,27 @@ class _Translations$schedule$ru implements Translations$schedule$en {
 	@override String get syncNowHint => 'Включить синхронизацию немедленно, пока не выключите';
 	@override String get scheduleTitle => 'Расписание';
 	@override String get scheduleHint => 'Синхронизировать только в заданные дни и окна времени';
-	@override String get repeat => 'Повтор';
-	@override String get repeatDays => 'Дни';
-	@override String get repeatMonths => 'Месяцы';
-	@override String get every => 'Каждые';
 	@override String get window => 'Окно синхронизации';
 	@override String minutes({required Object n}) => '${n} мин';
 	@override String get timesTitle => 'Время запуска';
 	@override String get addTime => 'Добавить время';
 	@override String get active => 'Идёт синхронизация';
 	@override String get paused => 'На паузе';
+	@override String get alwaysTitle => 'Синхронизировать постоянно';
+	@override String get alwaysHint => 'Рекомендуется. Изменения уезжают сразу.';
+	@override String get orOnSchedule => 'ИЛИ ПО РАСПИСАНИЮ';
+	@override String get onlySelectedDays => 'Только в выбранные дни';
+	@override String get onlySelectedDaysHint => 'Чтобы экономить батарею и мобильный трафик';
+	@override String get weekdayMon => 'Пн';
+	@override String get weekdayTue => 'Вт';
+	@override String get weekdayWed => 'Ср';
+	@override String get weekdayThu => 'Чт';
+	@override String get weekdayFri => 'Пт';
+	@override String get weekdaySat => 'Сб';
+	@override String get weekdaySun => 'Вс';
+	@override String durationLabel({required Object min}) => 'на ${min}';
+	@override String get backgroundTitle => 'Синхронизировать в фоне';
+	@override String get backgroundHint => 'Даже когда приложение закрыто';
 }
 
 // Path: settings
@@ -353,14 +397,20 @@ class _Translations$settings$ru implements Translations$settings$en {
 	// Translations
 	@override String get appearanceSubtitle => 'Тема, цвет и язык';
 	@override String get syncTitle => 'Синхронизация';
-	@override String get syncSubtitle => 'Расписание и окно синхронизации';
+	@override String get syncSubtitle => 'Всегда или по расписанию';
 	@override String get discoverySubtitle => 'Как устройства находят друг друга';
 	@override String get logsSubtitle => 'Файл логов и история';
 	@override String get signalingSubtitle => 'Ретрансляция через STUN / TURN';
 	@override String get appearance => 'Внешний вид';
+	@override String get themeSystem => 'Системная';
+	@override String get themeLight => 'Светлая';
+	@override String get themeDark => 'Тёмная';
+	@override String get themeSystemHint => 'Системная: следует настройке устройства.';
+	@override String get themeLightHint => 'Светлая: всегда светлая тема.';
+	@override String get themeDarkHint => 'Тёмная: всегда тёмная тема.';
 	@override String get languageTitle => 'Язык';
 	@override String get languageSubtitle => 'Язык интерфейса';
-	@override String get languageEnglish => 'Английский';
+	@override String get languageEnglish => 'English';
 	@override String get languageRussian => 'Русский';
 	@override String get discovery => 'Обнаружение';
 	@override String get lanTitle => 'Локальная сеть (mDNS)';
@@ -455,6 +505,24 @@ class _Translations$addFolder$ru implements Translations$addFolder$en {
 	@override String get gotIt => 'Понятно';
 }
 
+// Path: overview.grantAccessSheet
+class _Translations$overview$grantAccessSheet$ru implements Translations$overview$grantAccessSheet$en {
+	_Translations$overview$grantAccessSheet$ru._(this._root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Разрешить доступ к файлам';
+	@override String body({required Object folder}) => 'Android требует одно разрешение, чтобы Mesh Market мог читать и записывать файлы на этом устройстве. Включите его — и мы снова проверим «${folder}».';
+	@override String get step1 => 'Mesh Market запросит у системы разрешение на управление файлами на этом устройстве.';
+	@override String get step2 => 'Затем мы ещё раз проверим эту папку:';
+	@override String get step3 => 'Подтвердите на системном экране и вернитесь сюда.';
+	@override String get notNow => 'Не сейчас';
+	@override String get openSettings => 'Включить доступ';
+	@override String stillMissing({required Object folder}) => '«${folder}» всё ещё недоступна — проверьте, что папка существует на этом устройстве.';
+	@override String get granted => 'Доступ разрешён';
+}
+
 /// The flat map containing all translations for locale <ru>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -491,6 +559,36 @@ extension on TranslationsRu {
 			'overview.allEvents' => 'Все события',
 			'overview.noFolders' => 'Добавьте папку, чтобы синхронизировать файлы между устройствами.',
 			'overview.noEvents' => 'Здесь появятся последние события синхронизации.',
+			'overview.onboardingHeadline' => 'Два шага — и файлы поедут сами',
+			'overview.onboardingBody' => 'Mesh Market синхронизирует папки напрямую между вашими устройствами. Без аккаунта и без облака.',
+			'overview.onboardingStep1Title' => 'Свяжите второе устройство',
+			'overview.onboardingStep1Body' => 'Отсканируйте QR-код — это около 20 секунд',
+			'overview.onboardingStep2Title' => 'Добавьте папку и выберите устройства',
+			'overview.onboardingStep2Body' => 'Станет доступно после первого шага',
+			'overview.howItWorks' => 'Как это работает?',
+			'overview.howItWorksBody1' => 'У Mesh Market нет собственного сервера — даже для обнаружения устройств. Файлы едут напрямую между вашими устройствами.',
+			'overview.howItWorksBody2' => 'В одной сети устройства находят друг друга через mDNS. Через интернет — через BitTorrent DHT, по адресу, полученному из секрета папки. Никакого аккаунта и каталога пользователей.',
+			'overview.howItWorksBody3' => 'QR-код напрямую обменивается идентичностью устройств при ручном сопряжении. Каждый файл шифруется до того, как покинет устройство.',
+			'overview.problemsHeadline' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} проблема требует вас', few: '${n} проблемы требуют вас', many: '${n} проблем требуют вас', other: '${n} проблемы требуют вас', ), 
+			'overview.problemsBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: 'Пока эта проблема не решена, синхронизация стоит. Решается одним нажатием.', few: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.', many: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.', other: 'Пока эти проблемы не решены, синхронизация стоит. Каждая решается одним нажатием.', ), 
+			'overview.needsAction' => 'ТРЕБУЕТСЯ ДЕЙСТВИЕ',
+			'overview.problemMissingAccessTitle' => 'Нет доступа к папке',
+			'overview.problemMissingAccessBody' => ({required Object folder}) => '«${folder}» недоступна на этом устройстве.',
+			'overview.problemUnsharedTitle' => 'Не расшарена ни с одним устройством',
+			'overview.problemUnsharedBody' => ({required Object folder}) => '«${folder}» пока никуда не синхронизируется.',
+			'overview.problemConflictTitle' => 'Конфликтующие изменения',
+			'overview.problemConflictBody' => ({required Object folder}) => 'В «${folder}» есть неразрешённые конфликты.',
+			'overview.grantAccess' => 'Выдать доступ',
+			'overview.later' => 'Позже',
+			'overview.grantAccessSheet.title' => 'Разрешить доступ к файлам',
+			'overview.grantAccessSheet.body' => ({required Object folder}) => 'Android требует одно разрешение, чтобы Mesh Market мог читать и записывать файлы на этом устройстве. Включите его — и мы снова проверим «${folder}».',
+			'overview.grantAccessSheet.step1' => 'Mesh Market запросит у системы разрешение на управление файлами на этом устройстве.',
+			'overview.grantAccessSheet.step2' => 'Затем мы ещё раз проверим эту папку:',
+			'overview.grantAccessSheet.step3' => 'Подтвердите на системном экране и вернитесь сюда.',
+			'overview.grantAccessSheet.notNow' => 'Не сейчас',
+			'overview.grantAccessSheet.openSettings' => 'Включить доступ',
+			'overview.grantAccessSheet.stillMissing' => ({required Object folder}) => '«${folder}» всё ещё недоступна — проверьте, что папка существует на этом устройстве.',
+			'overview.grantAccessSheet.granted' => 'Доступ разрешён',
 			'devices.title' => 'Связанные устройства',
 			'devices.linkDevice' => 'Связать устройство',
 			'devices.linkDeviceHint' => 'QR-код, код устройства или приложите два телефона',
@@ -515,7 +613,7 @@ extension on TranslationsRu {
 			'folders.accessTitle' => ({required Object folder}) => 'Кто синхронизирует «${folder}»',
 			'folders.accessHint' => 'Здесь только ваши связанные устройства. Включите устройство — и папка начнёт с ним синхронизироваться.',
 			'folders.done' => 'Готово',
-			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пока ни с кем не синхронизируется', one: 'Доступ: ${count} устройство', few: 'Доступ: ${count} устройства', many: 'Доступ: ${count} устройств', other: 'Доступ: ${count} устройств', ),
+			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пока ни с кем не синхронизируется', one: 'Доступ: ${count} устройство', few: 'Доступ: ${count} устройства', many: 'Доступ: ${count} устройств', other: 'Доступ: ${count} устройств', ), 
 			'folders.notShared' => 'Пока ни с кем не расшарена',
 			'folders.noAccess' => 'Нет доступа к этой папке',
 			'folders.notSharedHint' => 'Пока эта папка никуда не синхронизируется.',
@@ -531,6 +629,7 @@ extension on TranslationsRu {
 			'folders.upToDate' => ({required Object size}) => 'Актуальна · ${size}',
 			'folders.folderSize' => ({required num n, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пусто', one: '${size}', few: '${size}', many: '${size}', other: '${size}', ), 
 			'folders.scan' => 'Сканировать',
+			'folders.syncNow' => 'Синхронизировать сейчас',
 			'folders.scanned' => ({required Object count}) => 'Просканировано файлов: ${count}',
 			'folders.alreadyAdded' => 'Папка уже добавлена',
 			'folders.openFolder' => 'Открыть папку',
@@ -642,26 +741,43 @@ extension on TranslationsRu {
 			'schedule.syncNowHint' => 'Включить синхронизацию немедленно, пока не выключите',
 			'schedule.scheduleTitle' => 'Расписание',
 			'schedule.scheduleHint' => 'Синхронизировать только в заданные дни и окна времени',
-			'schedule.repeat' => 'Повтор',
-			'schedule.repeatDays' => 'Дни',
-			'schedule.repeatMonths' => 'Месяцы',
-			'schedule.every' => 'Каждые',
 			'schedule.window' => 'Окно синхронизации',
 			'schedule.minutes' => ({required Object n}) => '${n} мин',
 			'schedule.timesTitle' => 'Время запуска',
 			'schedule.addTime' => 'Добавить время',
 			'schedule.active' => 'Идёт синхронизация',
 			'schedule.paused' => 'На паузе',
+			'schedule.alwaysTitle' => 'Синхронизировать постоянно',
+			'schedule.alwaysHint' => 'Рекомендуется. Изменения уезжают сразу.',
+			'schedule.orOnSchedule' => 'ИЛИ ПО РАСПИСАНИЮ',
+			'schedule.onlySelectedDays' => 'Только в выбранные дни',
+			'schedule.onlySelectedDaysHint' => 'Чтобы экономить батарею и мобильный трафик',
+			'schedule.weekdayMon' => 'Пн',
+			'schedule.weekdayTue' => 'Вт',
+			'schedule.weekdayWed' => 'Ср',
+			'schedule.weekdayThu' => 'Чт',
+			'schedule.weekdayFri' => 'Пт',
+			'schedule.weekdaySat' => 'Сб',
+			'schedule.weekdaySun' => 'Вс',
+			'schedule.durationLabel' => ({required Object min}) => 'на ${min}',
+			'schedule.backgroundTitle' => 'Синхронизировать в фоне',
+			'schedule.backgroundHint' => 'Даже когда приложение закрыто',
 			'settings.appearanceSubtitle' => 'Тема, цвет и язык',
 			'settings.syncTitle' => 'Синхронизация',
-			'settings.syncSubtitle' => 'Расписание и окно синхронизации',
+			'settings.syncSubtitle' => 'Всегда или по расписанию',
 			'settings.discoverySubtitle' => 'Как устройства находят друг друга',
 			'settings.logsSubtitle' => 'Файл логов и история',
 			'settings.signalingSubtitle' => 'Ретрансляция через STUN / TURN',
 			'settings.appearance' => 'Внешний вид',
+			'settings.themeSystem' => 'Системная',
+			'settings.themeLight' => 'Светлая',
+			'settings.themeDark' => 'Тёмная',
+			'settings.themeSystemHint' => 'Системная: следует настройке устройства.',
+			'settings.themeLightHint' => 'Светлая: всегда светлая тема.',
+			'settings.themeDarkHint' => 'Тёмная: всегда тёмная тема.',
 			'settings.languageTitle' => 'Язык',
 			'settings.languageSubtitle' => 'Язык интерфейса',
-			'settings.languageEnglish' => 'Английский',
+			'settings.languageEnglish' => 'English',
 			'settings.languageRussian' => 'Русский',
 			'settings.discovery' => 'Обнаружение',
 			'settings.lanTitle' => 'Локальная сеть (mDNS)',

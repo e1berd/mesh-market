@@ -20,3 +20,4 @@ const opPairAt = 'pairAt';
 const opPairViaCode = 'pairViaCode';
 const opShareFolder = 'shareFolder';
 const opFolderSize = 'folderSize';
+const opSyncFolder = 'syncFolder';

@@ -85,6 +85,9 @@ class RemoteSyncController implements SyncController {
   Future<void> rescan(String folderId) async =>
       _service.invoke(msgRescan, {'folderId': folderId});
   @override
+  Future<void> syncFolder(String folderId) async =>
+      await _call(opSyncFolder, {'folderId': folderId});
+  @override
   Future<void> redial(String folderId, String peerId) async =>
       _service.invoke(msgRedial, {'folderId': folderId, 'peerId': peerId});
 

@@ -128,6 +128,9 @@ class _BackgroundBridge {
         );
       case opFolderSize:
         return _host.folderSize(args['folderId'] as String);
+      case opSyncFolder:
+        await _host.syncFolder(args['folderId'] as String);
+        return true;
       default:
         return false;
     }

@@ -60,7 +60,7 @@ class ExpressiveResponsiveCenter extends StatelessWidget {
     required this.child,
     this.maxWidth = 1180,
     this.padding,
-    this.alignment = Alignment.topCenter,
+    this.alignment = Alignment.topLeft,
   });
 
   final Widget child;

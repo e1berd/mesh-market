@@ -131,6 +131,11 @@ class SyncHost {
     _service?.rescanFolder(folderId);
   }
 
+  Future<void> syncFolder(String folderId) async {
+    await reloadFolders();
+    await _service?.syncFolder(folderId);
+  }
+
   void redial(String folderId, String peerId) =>
       _service?.redial(folderId, peerId);
 

@@ -32,6 +32,41 @@ overview:
   allEvents: All activity
   noFolders: Add a folder to start syncing files between your devices.
   noEvents: Your recent sync activity will appear here.
+  onboardingHeadline: Two steps and your files travel by themselves
+  onboardingBody: Mesh Market syncs folders straight between your own devices. No account, no cloud.
+  onboardingStep1Title: Link a second device
+  onboardingStep1Body: Scan a QR code — takes about 20 seconds
+  onboardingStep2Title: Add a folder and choose devices
+  onboardingStep2Body: Available after the first step
+  howItWorks: How does it work?
+  howItWorksBody1: Mesh Market has no server of its own, not even for discovery. Your files travel straight between your own devices.
+  howItWorksBody2: On the same network, devices find each other over mDNS. Across the internet, they find each other through the BitTorrent DHT, using an address derived from your folder's secret — no account, no directory of you anywhere.
+  howItWorksBody3: A QR scan exchanges device identity directly when you want to pair by hand. Every file is encrypted before it leaves the device.
+  problemsHeadline:
+    one: '{n} thing needs you'
+    other: '{n} things need you'
+  problemsBody:
+    one: Sync is paused until this is fixed. It takes one tap.
+    other: Sync is paused until these are fixed. Each takes one tap.
+  needsAction: NEEDS ACTION
+  problemMissingAccessTitle: Missing folder access
+  problemMissingAccessBody: '''{folder}'' can''t be reached on this device.'
+  problemUnsharedTitle: Not shared with any device
+  problemUnsharedBody: '''{folder}'' isn''t syncing anywhere yet.'
+  problemConflictTitle: Conflicting changes
+  problemConflictBody: '''{folder}'' has unresolved conflicts.'
+  grantAccess: Grant access
+  later: Later
+  grantAccessSheet:
+    title: Allow access to your files
+    body: Android needs one permission for Mesh Market to read and write files on this device. Turn it on, then we'll check '{folder}' again.
+    step1: Mesh Market asks the system for permission to manage files on this device.
+    step2: 'We''ll double-check this folder afterwards:'
+    step3: Confirm on the system screen, then come back here.
+    notNow: Not now
+    openSettings: Turn on access
+    stillMissing: '''{folder}'' still isn''t reachable — check the path exists on this device.'
+    granted: Access granted
 
 devices:
   title: Paired devices
@@ -85,6 +120,7 @@ folders:
     one: '{size}'
     other: '{size}'
   scan: Scan
+  syncNow: Sync now
   scanned: 'Scanned {count} files'
   alreadyAdded: Folder already added
   openFolder: Open folder
@@ -206,30 +242,47 @@ schedule:
   syncNowHint: Sync immediately until you turn it off
   scheduleTitle: Schedule
   scheduleHint: Sync only on selected days and time windows
-  repeat: Repeat
-  repeatDays: Days
-  repeatMonths: Months
-  every: Every
   window: Sync window
   minutes: '{n} min'
   timesTitle: Start times
   addTime: Add time
   active: Syncing now
   paused: Paused
+  alwaysTitle: Always keep in sync
+  alwaysHint: Recommended. Changes travel as soon as they happen.
+  orOnSchedule: OR ON A SCHEDULE
+  onlySelectedDays: Only on selected days
+  onlySelectedDaysHint: To save battery and mobile data
+  weekdayMon: M
+  weekdayTue: T
+  weekdayWed: W
+  weekdayThu: T
+  weekdayFri: F
+  weekdaySat: S
+  weekdaySun: S
+  durationLabel: 'for {min}'
+  backgroundTitle: Keep syncing in the background
+  backgroundHint: Even when the app is closed
 
 settings:
   appearanceSubtitle: Theme, colour and language
   syncTitle: Synchronization
-  syncSubtitle: Schedule and sync window
+  syncSubtitle: Always on, or a schedule
   discoverySubtitle: How your devices find each other
   logsSubtitle: Log file and history
   signalingSubtitle: STUN / TURN relay servers
 
   appearance: Appearance
+  themeSystem: System
+  themeLight: Light
+  themeDark: Dark
+  themeSystemHint: 'System: follows your device setting.'
+  themeLightHint: 'Light: always uses the light theme.'
+  themeDarkHint: 'Dark: always uses the dark theme.'
   languageTitle: Language
   languageSubtitle: Interface language
   languageEnglish: English
-  languageRussian: Russian
+  languageRussian: Русский
 
   discovery: Discovery
   lanTitle: Local network (mDNS)
