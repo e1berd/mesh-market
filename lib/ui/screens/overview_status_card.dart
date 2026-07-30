@@ -134,10 +134,12 @@ class _QuickActions extends StatelessWidget {
     required this.onAddFolder,
     required this.onLinkDevice,
     required this.onSyncNow,
+    required this.syncing,
   });
   final VoidCallback onAddFolder;
   final VoidCallback onLinkDevice;
   final VoidCallback onSyncNow;
+  final bool syncing;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -163,6 +165,7 @@ class _QuickActions extends StatelessWidget {
           Icons.sync_rounded,
           context.t.overview.syncNow,
           onSyncNow,
+          busy: syncing,
         ),
       ),
     ],
@@ -170,10 +173,11 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _Action extends StatelessWidget {
-  const _Action(this.icon, this.label, this.onTap);
+  const _Action(this.icon, this.label, this.onTap, {this.busy = false});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +195,25 @@ class _Action extends StatelessWidget {
             crossAxisAlignment: .start,
             mainAxisAlignment: .center,
             children: [
-              Icon(icon, color: colors.primary, size: 25),
+              ExpressiveSwitcher(
+                alignment: Alignment.centerLeft,
+                child: busy
+                    ? SizedBox(
+                        key: const ValueKey('busy'),
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.primary,
+                        ),
+                      )
+                    : Icon(
+                        icon,
+                        key: const ValueKey('idle'),
+                        color: colors.primary,
+                        size: 25,
+                      ),
+              ),
               const SizedBox(height: 10),
               Text(label).size(13).weight(.w800),
             ],

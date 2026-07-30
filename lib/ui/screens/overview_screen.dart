@@ -113,6 +113,7 @@ class OverviewScreen extends ConsumerWidget {
               onAddFolder: onAddFolder,
               onLinkDevice: onLinkDevice,
               onSyncNow: onSyncNow,
+              syncing: progress.isNotEmpty,
             ),
             const SizedBox(height: 24),
             _Folders(folders: folders),

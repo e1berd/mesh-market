@@ -398,9 +398,32 @@ class _Translations$settings$ru implements Translations$settings$en {
 	@override String get appearanceSubtitle => 'Тема, цвет и язык';
 	@override String get syncTitle => 'Синхронизация';
 	@override String get syncSubtitle => 'Всегда или по расписанию';
-	@override String get discoverySubtitle => 'Как устройства находят друг друга';
+	@override String get discoverySubtitle => 'Wi-Fi, интернет, Bluetooth';
 	@override String get logsSubtitle => 'Файл логов и история';
 	@override String get signalingSubtitle => 'Ретрансляция через STUN / TURN';
+	@override String get privacySubtitle => 'Разрешения, шифрование, ключ устройства';
+	@override String get advanced => 'Расширенные';
+	@override String get advancedBadge => 'ДЛЯ ОПЫТНЫХ';
+	@override String get advancedSubtitle => 'DHT, STUN / TURN, hole punching';
+	@override String get advancedSectionTitle => 'РАСШИРЕННЫЕ';
+	@override String get expand => 'Развернуть';
+	@override String get collapse => 'Свернуть';
+	@override String get privacy => 'Приватность и доступ к папкам';
+	@override String get privacyPermissionsTitle => 'ДОСТУП К ПАПКАМ';
+	@override String get privacyGranted => 'Доступ выдан';
+	@override String get privacyNeeded => 'Нужен доступ';
+	@override String get privacyAllGranted => 'Все ваши папки доступны на этом устройстве.';
+	@override String privacyBanner({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: '${n} папка без доступа',
+		few: '${n} папки без доступа',
+		many: '${n} папок без доступа',
+		other: '${n} папки без доступа',
+	);
+	@override String get privacyEncryptionTitle => 'Файлы шифруются до отправки';
+	@override String get privacyEncryptionBody => 'Каждый файл запечатывается под ключом вашей папки перед тем, как покинуть это устройство.';
+	@override String get privacyKeyTitle => 'Ключ этого устройства';
+	@override String get privacyCopyKey => 'Копировать';
+	@override String get privacyKeyCopied => 'Ключ скопирован';
 	@override String get appearance => 'Внешний вид';
 	@override String get themeSystem => 'Системная';
 	@override String get themeLight => 'Светлая';
@@ -412,7 +435,7 @@ class _Translations$settings$ru implements Translations$settings$en {
 	@override String get languageSubtitle => 'Язык интерфейса';
 	@override String get languageEnglish => 'English';
 	@override String get languageRussian => 'Русский';
-	@override String get discovery => 'Обнаружение';
+	@override String get discovery => 'Как устройства находят друг друга';
 	@override String get lanTitle => 'Локальная сеть (mDNS)';
 	@override String get lanSubtitle => 'Найти устройства в одной сети';
 	@override String get dhtTitle => 'Интернет (DHT)';
@@ -765,9 +788,27 @@ extension on TranslationsRu {
 			'settings.appearanceSubtitle' => 'Тема, цвет и язык',
 			'settings.syncTitle' => 'Синхронизация',
 			'settings.syncSubtitle' => 'Всегда или по расписанию',
-			'settings.discoverySubtitle' => 'Как устройства находят друг друга',
+			'settings.discoverySubtitle' => 'Wi-Fi, интернет, Bluetooth',
 			'settings.logsSubtitle' => 'Файл логов и история',
 			'settings.signalingSubtitle' => 'Ретрансляция через STUN / TURN',
+			'settings.privacySubtitle' => 'Разрешения, шифрование, ключ устройства',
+			'settings.advanced' => 'Расширенные',
+			'settings.advancedBadge' => 'ДЛЯ ОПЫТНЫХ',
+			'settings.advancedSubtitle' => 'DHT, STUN / TURN, hole punching',
+			'settings.advancedSectionTitle' => 'РАСШИРЕННЫЕ',
+			'settings.expand' => 'Развернуть',
+			'settings.collapse' => 'Свернуть',
+			'settings.privacy' => 'Приватность и доступ к папкам',
+			'settings.privacyPermissionsTitle' => 'ДОСТУП К ПАПКАМ',
+			'settings.privacyGranted' => 'Доступ выдан',
+			'settings.privacyNeeded' => 'Нужен доступ',
+			'settings.privacyAllGranted' => 'Все ваши папки доступны на этом устройстве.',
+			'settings.privacyBanner' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} папка без доступа', few: '${n} папки без доступа', many: '${n} папок без доступа', other: '${n} папки без доступа', ), 
+			'settings.privacyEncryptionTitle' => 'Файлы шифруются до отправки',
+			'settings.privacyEncryptionBody' => 'Каждый файл запечатывается под ключом вашей папки перед тем, как покинуть это устройство.',
+			'settings.privacyKeyTitle' => 'Ключ этого устройства',
+			'settings.privacyCopyKey' => 'Копировать',
+			'settings.privacyKeyCopied' => 'Ключ скопирован',
 			'settings.appearance' => 'Внешний вид',
 			'settings.themeSystem' => 'Системная',
 			'settings.themeLight' => 'Светлая',
@@ -779,7 +820,7 @@ extension on TranslationsRu {
 			'settings.languageSubtitle' => 'Язык интерфейса',
 			'settings.languageEnglish' => 'English',
 			'settings.languageRussian' => 'Русский',
-			'settings.discovery' => 'Обнаружение',
+			'settings.discovery' => 'Как устройства находят друг друга',
 			'settings.lanTitle' => 'Локальная сеть (mDNS)',
 			'settings.lanSubtitle' => 'Найти устройства в одной сети',
 			'settings.dhtTitle' => 'Интернет (DHT)',

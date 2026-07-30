@@ -9,7 +9,9 @@ import 'settings_page_scaffold.dart';
 import 'widgets/palette_picker.dart';
 
 class AppearanceSettingsScreen extends ConsumerWidget {
-  const AppearanceSettingsScreen({super.key});
+  const AppearanceSettingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +22,7 @@ class AppearanceSettingsScreen extends ConsumerWidget {
 
     return SettingsPageScaffold(
       title: t.appearance,
-      maxWidth: 860,
+      embedded: embedded,
       children: [
         ExpressiveSection(
           title: t.appearance,

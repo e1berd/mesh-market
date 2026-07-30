@@ -268,9 +268,31 @@ settings:
   appearanceSubtitle: Theme, colour and language
   syncTitle: Synchronization
   syncSubtitle: Always on, or a schedule
-  discoverySubtitle: How your devices find each other
+  discoverySubtitle: Wi-Fi, internet, Bluetooth
   logsSubtitle: Log file and history
   signalingSubtitle: STUN / TURN relay servers
+  privacySubtitle: Permissions, encryption, device key
+
+  advanced: Advanced
+  advancedBadge: FOR EXPERTS
+  advancedSubtitle: DHT, STUN / TURN, hole punching
+  advancedSectionTitle: ADVANCED
+  expand: Expand
+  collapse: Collapse
+
+  privacy: Privacy and folder access
+  privacyPermissionsTitle: FOLDER PERMISSIONS
+  privacyGranted: Access granted
+  privacyNeeded: Access needed
+  privacyAllGranted: All your folders are reachable on this device.
+  privacyBanner:
+    one: '{n} folder has no access'
+    other: '{n} folders have no access'
+  privacyEncryptionTitle: Files are encrypted before they leave
+  privacyEncryptionBody: Every file is sealed under your folder's key before it leaves this device.
+  privacyKeyTitle: This device's key
+  privacyCopyKey: Copy
+  privacyKeyCopied: Key copied
 
   appearance: Appearance
   themeSystem: System
@@ -284,7 +306,7 @@ settings:
   languageEnglish: English
   languageRussian: Русский
 
-  discovery: Discovery
+  discovery: How devices find each other
   lanTitle: Local network (mDNS)
   lanSubtitle: Find peers on the same network
   dhtTitle: Internet (DHT)

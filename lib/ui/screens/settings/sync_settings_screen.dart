@@ -7,12 +7,15 @@ import 'widgets/background_sync_row.dart';
 import 'widgets/schedule_group_card.dart';
 
 class SyncSettingsScreen extends StatelessWidget {
-  const SyncSettingsScreen({super.key});
+  const SyncSettingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     return SettingsPageScaffold(
       title: context.t.settings.syncTitle,
+      embedded: embedded,
       children: const [
         AlwaysSyncCard(),
         ScheduleGroupCard(),

@@ -11,9 +11,17 @@ import '../../../transport/hotspot.dart';
 import '../../widgets/expressive.dart';
 import '../../widgets/setting_tile.dart';
 import 'settings_page_scaffold.dart';
+import 'signaling_settings_screen.dart';
 
 class DiscoverySettingsScreen extends ConsumerWidget {
-  const DiscoverySettingsScreen({super.key});
+  const DiscoverySettingsScreen({
+    super.key,
+    this.embedded = false,
+    this.expandedAdvanced = false,
+  });
+
+  final bool embedded;
+  final bool expandedAdvanced;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +31,7 @@ class DiscoverySettingsScreen extends ConsumerWidget {
 
     return SettingsPageScaffold(
       title: t.discovery,
+      embedded: embedded,
       children: [
         ExpressiveSection(
           title: t.discovery,
@@ -43,33 +52,6 @@ class DiscoverySettingsScreen extends ConsumerWidget {
               trailing: Switch(
                 value: config.dhtDiscovery,
                 onChanged: notifier.toggleDhtDiscovery,
-              ),
-            ),
-            SettingTile(
-              icon: Icons.router_rounded,
-              title: t.portMappingTitle,
-              subtitle: t.portMappingSubtitle,
-              trailing: Switch(
-                value: config.portMapping,
-                onChanged: notifier.togglePortMapping,
-              ),
-            ),
-            SettingTile(
-              icon: Icons.hub_rounded,
-              title: t.peerRelayTitle,
-              subtitle: t.peerRelaySubtitle,
-              trailing: Switch(
-                value: config.peerRelay,
-                onChanged: notifier.togglePeerRelay,
-              ),
-            ),
-            SettingTile(
-              icon: Icons.bolt_rounded,
-              title: t.holePunchTitle,
-              subtitle: t.holePunchSubtitle,
-              trailing: Switch(
-                value: config.holePunch,
-                onChanged: notifier.toggleHolePunch,
               ),
             ),
             SettingTile(
@@ -138,6 +120,65 @@ class DiscoverySettingsScreen extends ConsumerWidget {
               trailing: Switch(
                 value: config.syncInBackground,
                 onChanged: notifier.toggleBackground,
+              ),
+            ),
+          ],
+        ),
+        M3EExpandableCardColumn(
+          initiallyExpanded: expandedAdvanced ? const {0} : const {},
+          style: M3EExpandableStyle(
+            expandTooltip: t.expand,
+            collapseTooltip: t.collapse,
+          ),
+          data: [
+            M3EExpandableData(
+              title: t.advanced,
+              leading: const Icon(Icons.tune_rounded),
+              body: Column(
+                crossAxisAlignment: .stretch,
+                spacing: 8,
+                children: [
+                  Text(
+                    t.advancedSubtitle,
+                  ).size(12.5).color(context.colors.onSurfaceVariant),
+                  SettingTile(
+                    icon: Icons.router_rounded,
+                    title: t.portMappingTitle,
+                    subtitle: t.portMappingSubtitle,
+                    trailing: Switch(
+                      value: config.portMapping,
+                      onChanged: notifier.togglePortMapping,
+                    ),
+                  ),
+                  SettingTile(
+                    icon: Icons.hub_rounded,
+                    title: t.peerRelayTitle,
+                    subtitle: t.peerRelaySubtitle,
+                    trailing: Switch(
+                      value: config.peerRelay,
+                      onChanged: notifier.togglePeerRelay,
+                    ),
+                  ),
+                  SettingTile(
+                    icon: Icons.bolt_rounded,
+                    title: t.holePunchTitle,
+                    subtitle: t.holePunchSubtitle,
+                    trailing: Switch(
+                      value: config.holePunch,
+                      onChanged: notifier.toggleHolePunch,
+                    ),
+                  ),
+                  SettingTile(
+                    icon: Icons.cell_tower_rounded,
+                    title: t.signaling,
+                    subtitle: t.signalingSubtitle,
+                    onTap: () => context.push(const SignalingSettingsScreen()),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

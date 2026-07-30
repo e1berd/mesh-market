@@ -280,9 +280,33 @@ settings:
   appearanceSubtitle: Тема, цвет и язык
   syncTitle: Синхронизация
   syncSubtitle: Всегда или по расписанию
-  discoverySubtitle: Как устройства находят друг друга
+  discoverySubtitle: Wi-Fi, интернет, Bluetooth
   logsSubtitle: Файл логов и история
   signalingSubtitle: Ретрансляция через STUN / TURN
+  privacySubtitle: Разрешения, шифрование, ключ устройства
+
+  advanced: Расширенные
+  advancedBadge: ДЛЯ ОПЫТНЫХ
+  advancedSubtitle: DHT, STUN / TURN, hole punching
+  advancedSectionTitle: РАСШИРЕННЫЕ
+  expand: Развернуть
+  collapse: Свернуть
+
+  privacy: Приватность и доступ к папкам
+  privacyPermissionsTitle: ДОСТУП К ПАПКАМ
+  privacyGranted: Доступ выдан
+  privacyNeeded: Нужен доступ
+  privacyAllGranted: Все ваши папки доступны на этом устройстве.
+  privacyBanner:
+    one: '{n} папка без доступа'
+    few: '{n} папки без доступа'
+    many: '{n} папок без доступа'
+    other: '{n} папки без доступа'
+  privacyEncryptionTitle: Файлы шифруются до отправки
+  privacyEncryptionBody: Каждый файл запечатывается под ключом вашей папки перед тем, как покинуть это устройство.
+  privacyKeyTitle: Ключ этого устройства
+  privacyCopyKey: Копировать
+  privacyKeyCopied: Ключ скопирован
 
   appearance: Внешний вид
   themeSystem: Системная
@@ -296,7 +320,7 @@ settings:
   languageEnglish: English
   languageRussian: Русский
 
-  discovery: Обнаружение
+  discovery: Как устройства находят друг друга
   lanTitle: Локальная сеть (mDNS)
   lanSubtitle: Найти устройства в одной сети
   dhtTitle: Интернет (DHT)

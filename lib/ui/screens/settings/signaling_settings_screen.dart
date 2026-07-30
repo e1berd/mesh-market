@@ -10,7 +10,9 @@ import '../../widgets/setting_tile.dart';
 import 'settings_page_scaffold.dart';
 
 class SignalingSettingsScreen extends ConsumerWidget {
-  const SignalingSettingsScreen({super.key});
+  const SignalingSettingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,6 +23,7 @@ class SignalingSettingsScreen extends ConsumerWidget {
 
     return SettingsPageScaffold(
       title: t.signaling,
+      embedded: embedded,
       children: [
         ExpressiveSection(
           title: t.signaling,

@@ -110,6 +110,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
   bool _showPair = false;
+  bool _syncingAll = false;
   final _activityFilter = ValueNotifier(ActivityFilter.all);
   final _handledShares = <IncomingShare>{};
   final _handledPairs = <IncomingPair>{};
@@ -126,6 +127,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   });
 
   Future<void> _addFolder() => addFolderFlow(context);
+
+  Future<void> _syncNow() async {
+    if (_syncingAll) return;
+    setState(() => _syncingAll = true);
+    ref.read(configProvider.notifier).setSyncNow(true);
+    final folders = ref.read(foldersProvider).value ?? const [];
+    try {
+      await Future.wait([
+        for (final folder in folders)
+          ref.read(foldersProvider.notifier).syncNow(folder),
+      ]);
+    } finally {
+      if (mounted) setState(() => _syncingAll = false);
+    }
+  }
 
   Future<void> _confirmPair(IncomingPair pending) async {
     final t = context.t;
@@ -240,7 +256,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
     }
 
-    void syncNow() => ref.read(configProvider.notifier).setSyncNow(true);
     final foldersHasProblems =
         ref.watch(overviewProblemsProvider).value?.isNotEmpty ?? false;
     final destinations = _destinations(
@@ -248,7 +263,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       onAddFolder: _addFolder,
       onLinkDevice: linkDevice,
       onShowActivity: () => _select(3),
-      onSyncNow: syncNow,
+      onSyncNow: _syncNow,
       activityFilter: _activityFilter,
       foldersHasProblems: foldersHasProblems,
     );
@@ -279,74 +294,103 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   if (!_showPair)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 28, 24, 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 16,
+                          runSpacing: 10,
+                          children: [
+                            Text(
                               active.titleLabel,
                             ).size(28).weight(.w800).letterSpacing(0),
-                          ),
-                          if (_index == 0) ...[
-                            M3EButton.icon(
-                              onPressed: _addFolder,
-                              icon: const Icon(Icons.create_new_folder_rounded),
-                              label: Text(context.t.overview.addFolder),
-                              size: .md,
-                            ),
-                            const SizedBox(width: 10),
-                            M3EButton.icon(
-                              onPressed: linkDevice,
-                              icon: const Icon(Icons.add_link_rounded),
-                              label: Text(context.t.overview.linkDevice),
-                              style: .tonal,
-                              size: .md,
-                            ),
-                          ] else if (_index == 1) ...[
-                            M3EButton.icon(
-                              onPressed: _addFolder,
-                              icon: const Icon(Icons.add_rounded),
-                              label: Text(context.t.folders.add),
-                              size: .md,
-                            ),
-                          ] else if (_index == 2) ...[
-                            M3EButton.icon(
-                              onPressed: linkDevice,
-                              icon: const Icon(Icons.add_link_rounded),
-                              label: Text(context.t.devices.linkDevice),
-                              size: .md,
-                            ),
-                          ] else if (_index == 3) ...[
-                            M3EToggleButtonGroup(
-                              actions: [
-                                M3EToggleButtonGroupAction(
-                                  label: Text(context.t.activity.filterAll),
-                                ),
-                                M3EToggleButtonGroupAction(
-                                  label: Text(
-                                    context.t.activity.filterTransfers,
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              children: [
+                                if (_index == 0) ...[
+                                  M3EButton.icon(
+                                    onPressed: _syncingAll ? null : _syncNow,
+                                    icon: _syncingAll
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.sync_rounded),
+                                    label: Text(context.t.overview.syncNow),
+                                    style: .tonal,
+                                    size: .md,
                                   ),
-                                ),
-                                M3EToggleButtonGroupAction(
-                                  label: Text(
-                                    context.t.activity.filterProblems,
+                                  M3EButton.icon(
+                                    onPressed: _addFolder,
+                                    icon: const Icon(
+                                      Icons.create_new_folder_rounded,
+                                    ),
+                                    label: Text(context.t.overview.addFolder),
+                                    size: .md,
                                   ),
-                                ),
+                                  M3EButton.icon(
+                                    onPressed: linkDevice,
+                                    icon: const Icon(Icons.add_link_rounded),
+                                    label: Text(context.t.overview.linkDevice),
+                                    style: .tonal,
+                                    size: .md,
+                                  ),
+                                ] else if (_index == 1) ...[
+                                  M3EButton.icon(
+                                    onPressed: _addFolder,
+                                    icon: const Icon(Icons.add_rounded),
+                                    label: Text(context.t.folders.add),
+                                    size: .md,
+                                  ),
+                                ] else if (_index == 2) ...[
+                                  M3EButton.icon(
+                                    onPressed: linkDevice,
+                                    icon: const Icon(Icons.add_link_rounded),
+                                    label: Text(context.t.devices.linkDevice),
+                                    size: .md,
+                                  ),
+                                ] else if (_index == 3) ...[
+                                  M3EToggleButtonGroup(
+                                    actions: [
+                                      M3EToggleButtonGroupAction(
+                                        label: Text(
+                                          context.t.activity.filterAll,
+                                        ),
+                                      ),
+                                      M3EToggleButtonGroupAction(
+                                        label: Text(
+                                          context.t.activity.filterTransfers,
+                                        ),
+                                      ),
+                                      M3EToggleButtonGroupAction(
+                                        label: Text(
+                                          context.t.activity.filterProblems,
+                                        ),
+                                      ),
+                                    ],
+                                    type: .connected,
+                                    size: .sm,
+                                    style: .tonal,
+                                    overflow: M3EButtonGroupOverflow.none,
+                                    selectedIndex: _activityFilter.value.index,
+                                    onSelectedIndexChanged: (index) {
+                                      if (index == null) return;
+                                      setState(() {
+                                        _activityFilter.value =
+                                            ActivityFilter.values[index];
+                                      });
+                                    },
+                                  ),
+                                ],
                               ],
-                              type: .connected,
-                              size: .sm,
-                              style: .tonal,
-                              overflow: M3EButtonGroupOverflow.none,
-                              selectedIndex: _activityFilter.value.index,
-                              onSelectedIndexChanged: (index) {
-                                if (index == null) return;
-                                setState(() {
-                                  _activityFilter.value =
-                                      ActivityFilter.values[index];
-                                });
-                              },
                             ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   Expanded(child: content),

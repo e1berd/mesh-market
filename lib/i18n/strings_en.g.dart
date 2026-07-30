@@ -842,14 +842,71 @@ class Translations$settings$en {
 	/// en: 'Always on, or a schedule'
 	String get syncSubtitle => 'Always on, or a schedule';
 
-	/// en: 'How your devices find each other'
-	String get discoverySubtitle => 'How your devices find each other';
+	/// en: 'Wi-Fi, internet, Bluetooth'
+	String get discoverySubtitle => 'Wi-Fi, internet, Bluetooth';
 
 	/// en: 'Log file and history'
 	String get logsSubtitle => 'Log file and history';
 
 	/// en: 'STUN / TURN relay servers'
 	String get signalingSubtitle => 'STUN / TURN relay servers';
+
+	/// en: 'Permissions, encryption, device key'
+	String get privacySubtitle => 'Permissions, encryption, device key';
+
+	/// en: 'Advanced'
+	String get advanced => 'Advanced';
+
+	/// en: 'FOR EXPERTS'
+	String get advancedBadge => 'FOR EXPERTS';
+
+	/// en: 'DHT, STUN / TURN, hole punching'
+	String get advancedSubtitle => 'DHT, STUN / TURN, hole punching';
+
+	/// en: 'ADVANCED'
+	String get advancedSectionTitle => 'ADVANCED';
+
+	/// en: 'Expand'
+	String get expand => 'Expand';
+
+	/// en: 'Collapse'
+	String get collapse => 'Collapse';
+
+	/// en: 'Privacy and folder access'
+	String get privacy => 'Privacy and folder access';
+
+	/// en: 'FOLDER PERMISSIONS'
+	String get privacyPermissionsTitle => 'FOLDER PERMISSIONS';
+
+	/// en: 'Access granted'
+	String get privacyGranted => 'Access granted';
+
+	/// en: 'Access needed'
+	String get privacyNeeded => 'Access needed';
+
+	/// en: 'All your folders are reachable on this device.'
+	String get privacyAllGranted => 'All your folders are reachable on this device.';
+
+	/// en: '(one) {{n} folder has no access} (other) {{n} folders have no access}'
+	String privacyBanner({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} folder has no access',
+		other: '${n} folders have no access',
+	);
+
+	/// en: 'Files are encrypted before they leave'
+	String get privacyEncryptionTitle => 'Files are encrypted before they leave';
+
+	/// en: 'Every file is sealed under your folder's key before it leaves this device.'
+	String get privacyEncryptionBody => 'Every file is sealed under your folder\'s key before it leaves this device.';
+
+	/// en: 'This device's key'
+	String get privacyKeyTitle => 'This device\'s key';
+
+	/// en: 'Copy'
+	String get privacyCopyKey => 'Copy';
+
+	/// en: 'Key copied'
+	String get privacyKeyCopied => 'Key copied';
 
 	/// en: 'Appearance'
 	String get appearance => 'Appearance';
@@ -884,8 +941,8 @@ class Translations$settings$en {
 	/// en: 'Русский'
 	String get languageRussian => 'Русский';
 
-	/// en: 'Discovery'
-	String get discovery => 'Discovery';
+	/// en: 'How devices find each other'
+	String get discovery => 'How devices find each other';
 
 	/// en: 'Local network (mDNS)'
 	String get lanTitle => 'Local network (mDNS)';
@@ -1400,9 +1457,27 @@ extension on Translations {
 			'settings.appearanceSubtitle' => 'Theme, colour and language',
 			'settings.syncTitle' => 'Synchronization',
 			'settings.syncSubtitle' => 'Always on, or a schedule',
-			'settings.discoverySubtitle' => 'How your devices find each other',
+			'settings.discoverySubtitle' => 'Wi-Fi, internet, Bluetooth',
 			'settings.logsSubtitle' => 'Log file and history',
 			'settings.signalingSubtitle' => 'STUN / TURN relay servers',
+			'settings.privacySubtitle' => 'Permissions, encryption, device key',
+			'settings.advanced' => 'Advanced',
+			'settings.advancedBadge' => 'FOR EXPERTS',
+			'settings.advancedSubtitle' => 'DHT, STUN / TURN, hole punching',
+			'settings.advancedSectionTitle' => 'ADVANCED',
+			'settings.expand' => 'Expand',
+			'settings.collapse' => 'Collapse',
+			'settings.privacy' => 'Privacy and folder access',
+			'settings.privacyPermissionsTitle' => 'FOLDER PERMISSIONS',
+			'settings.privacyGranted' => 'Access granted',
+			'settings.privacyNeeded' => 'Access needed',
+			'settings.privacyAllGranted' => 'All your folders are reachable on this device.',
+			'settings.privacyBanner' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} folder has no access', other: '${n} folders have no access', ), 
+			'settings.privacyEncryptionTitle' => 'Files are encrypted before they leave',
+			'settings.privacyEncryptionBody' => 'Every file is sealed under your folder\'s key before it leaves this device.',
+			'settings.privacyKeyTitle' => 'This device\'s key',
+			'settings.privacyCopyKey' => 'Copy',
+			'settings.privacyKeyCopied' => 'Key copied',
 			'settings.appearance' => 'Appearance',
 			'settings.themeSystem' => 'System',
 			'settings.themeLight' => 'Light',
@@ -1414,7 +1489,7 @@ extension on Translations {
 			'settings.languageSubtitle' => 'Interface language',
 			'settings.languageEnglish' => 'English',
 			'settings.languageRussian' => 'Русский',
-			'settings.discovery' => 'Discovery',
+			'settings.discovery' => 'How devices find each other',
 			'settings.lanTitle' => 'Local network (mDNS)',
 			'settings.lanSubtitle' => 'Find peers on the same network',
 			'settings.dhtTitle' => 'Internet (DHT)',

@@ -222,16 +222,12 @@ class _PaletteCardState extends State<_PaletteCard>
                                 final compact = constraints.maxWidth < 92;
                                 return Row(
                                   children: [
-                                    _Swatch(
-                                      color: preview.primary,
-                                      compact: compact,
-                                    ),
-                                    _Swatch(
-                                      color: preview.secondary,
-                                      compact: compact,
-                                    ),
-                                    _Swatch(
-                                      color: preview.tertiary,
+                                    _SwatchStack(
+                                      colors: [
+                                        preview.primary,
+                                        preview.secondary,
+                                        preview.tertiary,
+                                      ],
                                       compact: compact,
                                     ),
                                     const Spacer(),
@@ -278,26 +274,48 @@ class _PaletteCardState extends State<_PaletteCard>
   }
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color, required this.compact});
+class _SwatchStack extends StatelessWidget {
+  const _SwatchStack({required this.colors, required this.compact});
 
-  final Color color;
+  final List<Color> colors;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final size = compact ? 16.0 : 20.0;
+    final step = compact ? 11.0 : 14.0;
+    final width = size + step * (colors.length - 1);
+    return SizedBox(
+      width: width,
+      height: size,
+      child: Stack(
+        children: [
+          for (var i = 0; i < colors.length; i++)
+            Positioned(
+              left: i * step,
+              child: _Swatch(color: colors[i], size: size),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.color, required this.size});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: size,
       height: size,
-      margin: EdgeInsets.only(right: compact ? 3 : 4),
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: .8),
-          width: 2,
-        ),
+        border: Border.all(color: Colors.black.withValues(alpha: .85), width: 2),
       ),
     );
   }

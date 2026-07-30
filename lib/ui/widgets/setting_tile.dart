@@ -9,17 +9,20 @@ class SettingTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return ListTile(
+      onTap: onTap,
       leading: ExpressiveIconContainer(
         icon: icon,
         color: colors.secondaryContainer,

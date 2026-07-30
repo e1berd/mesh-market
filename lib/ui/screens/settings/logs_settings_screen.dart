@@ -7,7 +7,9 @@ import '../../widgets/expressive.dart';
 import 'settings_page_scaffold.dart';
 
 class LogsSettingsScreen extends ConsumerWidget {
-  const LogsSettingsScreen({super.key});
+  const LogsSettingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,6 +20,7 @@ class LogsSettingsScreen extends ConsumerWidget {
 
     return SettingsPageScaffold(
       title: t.logsTitle,
+      embedded: embedded,
       children: [
         ExpressiveSection(
           title: t.logsTitle,
