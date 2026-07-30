@@ -14,8 +14,10 @@ import '../state/incoming_share_provider.dart';
 import '../state/peers_provider.dart';
 import '../state/sync_provider.dart';
 import 'screens/activity_screen.dart';
+import 'screens/add_folder_screen.dart';
 import 'screens/devices_screen.dart';
 import 'screens/folders_screen.dart';
+import 'screens/overview_screen.dart';
 import 'screens/pair_screen.dart';
 import 'screens/settings_screen.dart';
 import 'widgets/expressive.dart';
@@ -42,13 +44,24 @@ class _Destination {
   final Widget screen;
 }
 
-List<_Destination> _destinations(Translations t) => [
+List<_Destination> _destinations(
+  Translations t, {
+  required VoidCallback onAddFolder,
+  required VoidCallback onLinkDevice,
+  required VoidCallback onShowActivity,
+  required VoidCallback onSyncNow,
+}) => [
   _Destination(
-    Icons.devices_outlined,
-    Icons.devices_rounded,
-    t.nav.devices,
-    t.navShort.devices,
-    DevicesScreen(),
+    Icons.home_outlined,
+    Icons.home_rounded,
+    t.nav.overview,
+    t.navShort.overview,
+    OverviewScreen(
+      onAddFolder: onAddFolder,
+      onLinkDevice: onLinkDevice,
+      onShowActivity: onShowActivity,
+      onSyncNow: onSyncNow,
+    ),
   ),
   _Destination(
     Icons.folder_outlined,
@@ -58,11 +71,11 @@ List<_Destination> _destinations(Translations t) => [
     FoldersScreen(),
   ),
   _Destination(
-    Icons.qr_code_scanner_outlined,
-    Icons.qr_code_scanner_rounded,
-    t.nav.pair,
-    t.navShort.pair,
-    PairScreen(),
+    Icons.devices_outlined,
+    Icons.devices_rounded,
+    t.nav.devices,
+    t.navShort.devices,
+    DevicesScreen(),
   ),
   _Destination(
     Icons.sync_outlined,
@@ -93,6 +106,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   final _handledPairs = <IncomingPair>{};
 
   void _select(int next) => setState(() => _index = next);
+
+  Future<void> _addFolder() async {
+    if (!await ensureStorageAccess()) {
+      if (mounted) context.showSnackBar(context.t.folders.storageDenied);
+      return;
+    }
+    final path = await FilePicker.platform.getDirectoryPath();
+    if (path != null && mounted) {
+      context.push(AddFolderScreen(path: resolveAndroidDirectory(path)));
+    }
+  }
 
   Future<void> _confirmPair(IncomingPair pending) async {
     final t = context.t;
@@ -196,7 +220,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
     });
 
-    final destinations = _destinations(context.t);
+    void linkDevice() => context.push(const PairScreen());
+
+    void syncNow() => ref.read(configProvider.notifier).setSyncNow(true);
+    final destinations = _destinations(
+      context.t,
+      onAddFolder: _addFolder,
+      onLinkDevice: linkDevice,
+      onShowActivity: () => _select(3),
+      onSyncNow: syncNow,
+    );
     final active = destinations[_index];
     final colors = context.colors;
     final pages = ExpressiveLazyStack(
@@ -220,11 +253,30 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 4),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        active.titleLabel,
-                      ).size(28).weight(.w800).letterSpacing(0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            active.titleLabel,
+                          ).size(28).weight(.w800).letterSpacing(0),
+                        ),
+                        if (_index == 0) ...[
+                          M3EButton.icon(
+                            onPressed: _addFolder,
+                            icon: const Icon(Icons.create_new_folder_rounded),
+                            label: Text(context.t.overview.addFolder),
+                            size: .md,
+                          ),
+                          const SizedBox(width: 10),
+                          M3EButton.icon(
+                            onPressed: linkDevice,
+                            icon: const Icon(Icons.add_link_rounded),
+                            label: Text(context.t.overview.linkDevice),
+                            style: .tonal,
+                            size: .md,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Expanded(child: pages),

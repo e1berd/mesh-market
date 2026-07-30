@@ -48,32 +48,41 @@ class _RemoteCodeFieldState extends State<RemoteCodeField> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _controller,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(hintText: widget.hint, errorText: _error),
+    return Material(
+      type: MaterialType.transparency,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                hintText: widget.hint,
+                errorText: _error,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const ExpressiveLoadingIndicator(
-                    constraints: BoxConstraints.tightFor(width: 20, height: 20),
-                  )
-                : Text(widget.action),
+          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const ExpressiveLoadingIndicator(
+                      constraints: BoxConstraints.tightFor(
+                        width: 20,
+                        height: 20,
+                      ),
+                    )
+                  : Text(widget.action),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

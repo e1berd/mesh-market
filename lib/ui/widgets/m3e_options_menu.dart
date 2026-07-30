@@ -49,12 +49,18 @@ class _M3EOptionsMenuState extends State<M3EOptionsMenu>
     with SingleTickerProviderStateMixin {
   final _link = LayerLink();
   final _portal = OverlayPortalController();
-  late final SingleMotionController _ctrl = SingleMotionController(
-    motion: widget.openMotion.toMotion(),
-    vsync: this,
-  );
+  late final SingleMotionController _ctrl;
   bool _open = false;
   bool _showOnTop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = SingleMotionController(
+      motion: widget.openMotion.toMotion(),
+      vsync: this,
+    );
+  }
 
   @override
   void dispose() {

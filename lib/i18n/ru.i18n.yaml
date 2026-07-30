@@ -1,6 +1,7 @@
 version: 1.0.0
 
 nav:
+  overview: Обзор
   devices: Устройства
   folders: Папки
   pair: Связь
@@ -8,11 +9,29 @@ nav:
   settings: Настройки
 
 navShort:
+  overview: Обзор
   devices: Устр.
   folders: Папки
   pair: Связь
   activity: Статус
   settings: Настр.
+
+overview:
+  status: Статус
+  allSynced: Всё синхронизировано
+  syncing: Идёт синхронизация
+  folders: '{count} папок'
+  devices: '{count} устройств'
+  storage: '{size} синхронизировано'
+  latestChange: 'Последнее изменение {time}'
+  addFolder: Добавить папку
+  linkDevice: Связать устройство
+  syncNow: Синхронизировать
+  foldersTitle: Папки
+  recent: Недавно
+  allEvents: Все события
+  noFolders: Добавьте папку, чтобы синхронизировать файлы между устройствами.
+  noEvents: Здесь появятся последние события синхронизации.
 
 devices:
   title: Связанные устройства
@@ -41,6 +60,19 @@ folders:
   storageDenied: Для синхронизации нужен доступ к хранилищу
   manageAccess: Управление доступом
   access: Доступ устройств
+  accessTitle: 'Кто синхронизирует «{folder}»'
+  accessHint: Здесь только ваши связанные устройства. Включите устройство — и папка начнёт с ним синхронизироваться.
+  done: Готово
+  accessSummary:
+    zero: Пока ни с кем не синхронизируется
+    one: 'Доступ: {count} устройство'
+    few: 'Доступ: {count} устройства'
+    many: 'Доступ: {count} устройств'
+    other: 'Доступ: {count} устройств'
+  notShared: Пока ни с кем не расшарена
+  noAccess: Нет доступа к этой папке
+  notSharedHint: Выберите устройство, чтобы начать синхронизацию.
+  chooseDevices: Выбрать устройства
   localFolder: Локальная папка
   localAvailable: Доступна
   localMissing: Папка не найдена

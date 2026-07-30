@@ -46,6 +46,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	late final Translations$nav$en nav = Translations$nav$en._(_root);
 	late final Translations$navShort$en navShort = Translations$navShort$en._(_root);
+	late final Translations$overview$en overview = Translations$overview$en._(_root);
 	late final Translations$devices$en devices = Translations$devices$en._(_root);
 	late final Translations$folders$en folders = Translations$folders$en._(_root);
 	late final Translations$pair$en pair = Translations$pair$en._(_root);
@@ -64,6 +65,9 @@ class Translations$nav$en {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+
+	/// en: 'Overview'
+	String get overview => 'Overview';
 
 	/// en: 'Devices'
 	String get devices => 'Devices';
@@ -89,6 +93,9 @@ class Translations$navShort$en {
 
 	// Translations
 
+	/// en: 'Overview'
+	String get overview => 'Overview';
+
 	/// en: 'Devices'
 	String get devices => 'Devices';
 
@@ -103,6 +110,60 @@ class Translations$navShort$en {
 
 	/// en: 'Settings'
 	String get settings => 'Settings';
+}
+
+// Path: overview
+class Translations$overview$en {
+	Translations$overview$en._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Status'
+	String get status => 'Status';
+
+	/// en: 'Everything is in sync'
+	String get allSynced => 'Everything is in sync';
+
+	/// en: 'Sync in progress'
+	String get syncing => 'Sync in progress';
+
+	/// en: '{count} folders'
+	String folders({required Object count}) => '${count} folders';
+
+	/// en: '{count} devices'
+	String devices({required Object count}) => '${count} devices';
+
+	/// en: '{size} synced'
+	String storage({required Object size}) => '${size} synced';
+
+	/// en: 'Last change {time}'
+	String latestChange({required Object time}) => 'Last change ${time}';
+
+	/// en: 'Add folder'
+	String get addFolder => 'Add folder';
+
+	/// en: 'Link device'
+	String get linkDevice => 'Link device';
+
+	/// en: 'Sync now'
+	String get syncNow => 'Sync now';
+
+	/// en: 'Folders'
+	String get foldersTitle => 'Folders';
+
+	/// en: 'Recent'
+	String get recent => 'Recent';
+
+	/// en: 'All activity'
+	String get allEvents => 'All activity';
+
+	/// en: 'Add a folder to start syncing files between your devices.'
+	String get noFolders => 'Add a folder to start syncing files between your devices.';
+
+	/// en: 'Your recent sync activity will appear here.'
+	String get noEvents => 'Your recent sync activity will appear here.';
 }
 
 // Path: devices
@@ -182,6 +243,34 @@ class Translations$folders$en {
 
 	/// en: 'Device access'
 	String get access => 'Device access';
+
+	/// en: 'Who syncs “{folder}”'
+	String accessTitle({required Object folder}) => 'Who syncs “${folder}”';
+
+	/// en: 'Only your paired devices can be here. Enable one to start syncing this folder with it.'
+	String get accessHint => 'Only your paired devices can be here. Enable one to start syncing this folder with it.';
+
+	/// en: 'Done'
+	String get done => 'Done';
+
+	/// en: '(zero) {Shared with no devices} (one) {Access: {count} device} (other) {Access: {count} devices}'
+	String accessSummary({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		zero: 'Shared with no devices',
+		one: 'Access: ${count} device',
+		other: 'Access: ${count} devices',
+	);
+
+	/// en: 'This folder is not shared yet'
+	String get notShared => 'This folder is not shared yet';
+
+	/// en: 'No access to this folder'
+	String get noAccess => 'No access to this folder';
+
+	/// en: 'Choose a device to start syncing it.'
+	String get notSharedHint => 'Choose a device to start syncing it.';
+
+	/// en: 'Choose devices'
+	String get chooseDevices => 'Choose devices';
 
 	/// en: 'Local folder'
 	String get localFolder => 'Local folder';
@@ -848,16 +937,33 @@ extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
 			'version' => '1.0.0',
+			'nav.overview' => 'Overview',
 			'nav.devices' => 'Devices',
 			'nav.folders' => 'Folders',
 			'nav.pair' => 'Pair',
 			'nav.activity' => 'Activity',
 			'nav.settings' => 'Settings',
+			'navShort.overview' => 'Overview',
 			'navShort.devices' => 'Devices',
 			'navShort.folders' => 'Folders',
 			'navShort.pair' => 'Pair',
 			'navShort.activity' => 'Activity',
 			'navShort.settings' => 'Settings',
+			'overview.status' => 'Status',
+			'overview.allSynced' => 'Everything is in sync',
+			'overview.syncing' => 'Sync in progress',
+			'overview.folders' => ({required Object count}) => '${count} folders',
+			'overview.devices' => ({required Object count}) => '${count} devices',
+			'overview.storage' => ({required Object size}) => '${size} synced',
+			'overview.latestChange' => ({required Object time}) => 'Last change ${time}',
+			'overview.addFolder' => 'Add folder',
+			'overview.linkDevice' => 'Link device',
+			'overview.syncNow' => 'Sync now',
+			'overview.foldersTitle' => 'Folders',
+			'overview.recent' => 'Recent',
+			'overview.allEvents' => 'All activity',
+			'overview.noFolders' => 'Add a folder to start syncing files between your devices.',
+			'overview.noEvents' => 'Your recent sync activity will appear here.',
 			'devices.title' => 'Paired devices',
 			'devices.thisDevice' => 'This device',
 			'devices.online' => 'Online',
@@ -877,6 +983,14 @@ extension on Translations {
 			'folders.storageDenied' => 'Storage access is required to sync folders',
 			'folders.manageAccess' => 'Manage access',
 			'folders.access' => 'Device access',
+			'folders.accessTitle' => ({required Object folder}) => 'Who syncs “${folder}”',
+			'folders.accessHint' => 'Only your paired devices can be here. Enable one to start syncing this folder with it.',
+			'folders.done' => 'Done',
+			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Shared with no devices', one: 'Access: ${count} device', other: 'Access: ${count} devices', ),
+			'folders.notShared' => 'This folder is not shared yet',
+			'folders.noAccess' => 'No access to this folder',
+			'folders.notSharedHint' => 'Choose a device to start syncing it.',
+			'folders.chooseDevices' => 'Choose devices',
 			'folders.localFolder' => 'Local folder',
 			'folders.localAvailable' => 'Available',
 			'folders.localMissing' => 'Folder not found',

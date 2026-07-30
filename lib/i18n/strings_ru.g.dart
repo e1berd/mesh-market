@@ -40,6 +40,7 @@ class TranslationsRu with BaseTranslations<AppLocale, Translations> implements T
 	@override String get version => '1.0.0';
 	@override late final _Translations$nav$ru nav = _Translations$nav$ru._(_root);
 	@override late final _Translations$navShort$ru navShort = _Translations$navShort$ru._(_root);
+	@override late final _Translations$overview$ru overview = _Translations$overview$ru._(_root);
 	@override late final _Translations$devices$ru devices = _Translations$devices$ru._(_root);
 	@override late final _Translations$folders$ru folders = _Translations$folders$ru._(_root);
 	@override late final _Translations$pair$ru pair = _Translations$pair$ru._(_root);
@@ -58,6 +59,7 @@ class _Translations$nav$ru implements Translations$nav$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get overview => 'Обзор';
 	@override String get devices => 'Устройства';
 	@override String get folders => 'Папки';
 	@override String get pair => 'Связь';
@@ -72,11 +74,36 @@ class _Translations$navShort$ru implements Translations$navShort$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get overview => 'Обзор';
 	@override String get devices => 'Устр.';
 	@override String get folders => 'Папки';
 	@override String get pair => 'Связь';
 	@override String get activity => 'Статус';
 	@override String get settings => 'Настр.';
+}
+
+// Path: overview
+class _Translations$overview$ru implements Translations$overview$en {
+	_Translations$overview$ru._(this._root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get status => 'Статус';
+	@override String get allSynced => 'Всё синхронизировано';
+	@override String get syncing => 'Идёт синхронизация';
+	@override String folders({required Object count}) => '${count} папок';
+	@override String devices({required Object count}) => '${count} устройств';
+	@override String storage({required Object size}) => '${size} синхронизировано';
+	@override String latestChange({required Object time}) => 'Последнее изменение ${time}';
+	@override String get addFolder => 'Добавить папку';
+	@override String get linkDevice => 'Связать устройство';
+	@override String get syncNow => 'Синхронизировать';
+	@override String get foldersTitle => 'Папки';
+	@override String get recent => 'Недавно';
+	@override String get allEvents => 'Все события';
+	@override String get noFolders => 'Добавьте папку, чтобы синхронизировать файлы между устройствами.';
+	@override String get noEvents => 'Здесь появятся последние события синхронизации.';
 }
 
 // Path: devices
@@ -120,6 +147,20 @@ class _Translations$folders$ru implements Translations$folders$en {
 	@override String get storageDenied => 'Для синхронизации нужен доступ к хранилищу';
 	@override String get manageAccess => 'Управление доступом';
 	@override String get access => 'Доступ устройств';
+	@override String accessTitle({required Object folder}) => 'Кто синхронизирует «${folder}»';
+	@override String get accessHint => 'Здесь только ваши связанные устройства. Включите устройство — и папка начнёт с ним синхронизироваться.';
+	@override String get done => 'Готово';
+	@override String accessSummary({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		zero: 'Пока ни с кем не синхронизируется',
+		one: 'Доступ: ${count} устройство',
+		few: 'Доступ: ${count} устройства',
+		many: 'Доступ: ${count} устройств',
+		other: 'Доступ: ${count} устройств',
+	);
+	@override String get notShared => 'Пока ни с кем не расшарена';
+	@override String get noAccess => 'Нет доступа к этой папке';
+	@override String get notSharedHint => 'Выберите устройство, чтобы начать синхронизацию.';
+	@override String get chooseDevices => 'Выбрать устройства';
 	@override String get localFolder => 'Локальная папка';
 	@override String get localAvailable => 'Доступна';
 	@override String get localMissing => 'Папка не найдена';
@@ -400,16 +441,33 @@ extension on TranslationsRu {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
 			'version' => '1.0.0',
+			'nav.overview' => 'Обзор',
 			'nav.devices' => 'Устройства',
 			'nav.folders' => 'Папки',
 			'nav.pair' => 'Связь',
 			'nav.activity' => 'Активность',
 			'nav.settings' => 'Настройки',
+			'navShort.overview' => 'Обзор',
 			'navShort.devices' => 'Устр.',
 			'navShort.folders' => 'Папки',
 			'navShort.pair' => 'Связь',
 			'navShort.activity' => 'Статус',
 			'navShort.settings' => 'Настр.',
+			'overview.status' => 'Статус',
+			'overview.allSynced' => 'Всё синхронизировано',
+			'overview.syncing' => 'Идёт синхронизация',
+			'overview.folders' => ({required Object count}) => '${count} папок',
+			'overview.devices' => ({required Object count}) => '${count} устройств',
+			'overview.storage' => ({required Object size}) => '${size} синхронизировано',
+			'overview.latestChange' => ({required Object time}) => 'Последнее изменение ${time}',
+			'overview.addFolder' => 'Добавить папку',
+			'overview.linkDevice' => 'Связать устройство',
+			'overview.syncNow' => 'Синхронизировать',
+			'overview.foldersTitle' => 'Папки',
+			'overview.recent' => 'Недавно',
+			'overview.allEvents' => 'Все события',
+			'overview.noFolders' => 'Добавьте папку, чтобы синхронизировать файлы между устройствами.',
+			'overview.noEvents' => 'Здесь появятся последние события синхронизации.',
 			'devices.title' => 'Связанные устройства',
 			'devices.thisDevice' => 'Это устройство',
 			'devices.online' => 'В сети',
@@ -429,6 +487,14 @@ extension on TranslationsRu {
 			'folders.storageDenied' => 'Для синхронизации нужен доступ к хранилищу',
 			'folders.manageAccess' => 'Управление доступом',
 			'folders.access' => 'Доступ устройств',
+			'folders.accessTitle' => ({required Object folder}) => 'Кто синхронизирует «${folder}»',
+			'folders.accessHint' => 'Здесь только ваши связанные устройства. Включите устройство — и папка начнёт с ним синхронизироваться.',
+			'folders.done' => 'Готово',
+			'folders.accessSummary' => ({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, zero: 'Пока ни с кем не синхронизируется', one: 'Доступ: ${count} устройство', few: 'Доступ: ${count} устройства', many: 'Доступ: ${count} устройств', other: 'Доступ: ${count} устройств', ),
+			'folders.notShared' => 'Пока ни с кем не расшарена',
+			'folders.noAccess' => 'Нет доступа к этой папке',
+			'folders.notSharedHint' => 'Выберите устройство, чтобы начать синхронизацию.',
+			'folders.chooseDevices' => 'Выбрать устройства',
 			'folders.localFolder' => 'Локальная папка',
 			'folders.localAvailable' => 'Доступна',
 			'folders.localMissing' => 'Папка не найдена',

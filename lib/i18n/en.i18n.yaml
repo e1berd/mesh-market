@@ -1,6 +1,7 @@
 version: 1.0.0
 
 nav:
+  overview: Overview
   devices: Devices
   folders: Folders
   pair: Pair
@@ -8,11 +9,29 @@ nav:
   settings: Settings
 
 navShort:
+  overview: Overview
   devices: Devices
   folders: Folders
   pair: Pair
   activity: Activity
   settings: Settings
+
+overview:
+  status: Status
+  allSynced: Everything is in sync
+  syncing: Sync in progress
+  folders: '{count} folders'
+  devices: '{count} devices'
+  storage: '{size} synced'
+  latestChange: 'Last change {time}'
+  addFolder: Add folder
+  linkDevice: Link device
+  syncNow: Sync now
+  foldersTitle: Folders
+  recent: Recent
+  allEvents: All activity
+  noFolders: Add a folder to start syncing files between your devices.
+  noEvents: Your recent sync activity will appear here.
 
 devices:
   title: Paired devices
@@ -39,6 +58,17 @@ folders:
   storageDenied: Storage access is required to sync folders
   manageAccess: Manage access
   access: Device access
+  accessTitle: 'Who syncs “{folder}”'
+  accessHint: Only your paired devices can be here. Enable one to start syncing this folder with it.
+  done: Done
+  accessSummary:
+    zero: Shared with no devices
+    one: 'Access: {count} device'
+    other: 'Access: {count} devices'
+  notShared: This folder is not shared yet
+  noAccess: No access to this folder
+  notSharedHint: Choose a device to start syncing it.
+  chooseDevices: Choose devices
   localFolder: Local folder
   localAvailable: Available
   localMissing: Folder not found
