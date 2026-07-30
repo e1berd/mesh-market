@@ -95,6 +95,8 @@ folders:
   remove: Удалить папку
   sendFiles: Отправлять файлы
   receiveFiles: Получать файлы
+  send: Отправлять
+  receive: Получать
   remoteMissing: Нет на удалённом устройстве
   remoteAvailable: Доступна на удалённом
   conflicts:

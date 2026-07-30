@@ -89,6 +89,8 @@ folders:
   remove: Remove folder
   sendFiles: Send files
   receiveFiles: Receive files
+  send: Send
+  receive: Receive
   remoteMissing: Not available on remote
   remoteAvailable: Available on remote
   conflicts:

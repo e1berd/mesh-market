@@ -579,8 +579,9 @@ void showFolderAccessSheet(BuildContext context, FolderConfig folder) {
     showDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 720),
+        child: SizedBox(
+          width: 720,
+          height: 700,
           child: _FolderAccessSheet(folderId: folder.id),
         ),
       ),
@@ -590,7 +591,10 @@ void showFolderAccessSheet(BuildContext context, FolderConfig folder) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _FolderAccessSheet(folderId: folder.id),
+    builder: (_) => FractionallySizedBox(
+      heightFactor: .82,
+      child: _FolderAccessSheet(folderId: folder.id),
+    ),
   );
 }
 
@@ -617,60 +621,73 @@ class _FolderAccessSheet extends ConsumerWidget {
         ref.watch(pairedPeersProvider).value ?? const <PairingPayload>[];
     final desktop = context.width >= expressiveCompactBreakpoint;
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: desktop
-            ? const EdgeInsets.all(28)
-            : const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Row(
-              children: [
-                ExpressiveIconContainer(
-                  icon: Icons.group_rounded,
-                  color: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  size: 56,
-                  radius: 20,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: .start,
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: desktop
+                  ? const EdgeInsets.fromLTRB(28, 28, 28, 16)
+                  : const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        context.t.folders.accessTitle(folder: current.label),
-                      ).size(24).weight(.w800),
-                      const SizedBox(height: 6),
-                      Text(
-                        context.t.folders.accessHint,
-                      ).size(14).color(colors.onSurfaceVariant),
+                      ExpressiveIconContainer(
+                        icon: Icons.group_rounded,
+                        color: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
+                        size: 56,
+                        radius: 20,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: .start,
+                          children: [
+                            Text(
+                              context.t.folders.accessTitle(
+                                folder: current.label,
+                              ),
+                            ).size(24).weight(.w800),
+                            const SizedBox(height: 6),
+                            Text(
+                              context.t.folders.accessHint,
+                            ).size(14).color(colors.onSurfaceVariant),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (peers.isEmpty)
-              ExpressivePanel(
-                child: Text(
-                  context.t.folders.noPeers,
-                ).size(14).color(colors.onSurfaceVariant).align(.center),
-              )
-            else
-              M3ECardList(
-                itemCount: peers.length,
-                itemBuilder: (_, index) =>
-                    _PeerAccessTile(folder: current, peer: peers[index]),
-                outerRadius: expressiveListOuterRadius,
-                innerRadius: expressiveListInnerRadius,
-                gap: 8,
-                color: colors.surfaceContainer,
-                padding: EdgeInsets.zero,
-                margin: EdgeInsets.zero,
+                  const SizedBox(height: 24),
+                  if (peers.isEmpty)
+                    ExpressivePanel(
+                      child: Text(
+                        context.t.folders.noPeers,
+                      ).size(14).color(colors.onSurfaceVariant).align(.center),
+                    )
+                  else
+                    M3ECardList(
+                      itemCount: peers.length,
+                      itemBuilder: (_, index) =>
+                          _PeerAccessTile(folder: current, peer: peers[index]),
+                      outerRadius: expressiveListOuterRadius,
+                      innerRadius: expressiveListInnerRadius,
+                      gap: 8,
+                      color: colors.surfaceContainer,
+                      padding: EdgeInsets.zero,
+                      margin: EdgeInsets.zero,
+                    ),
+                ],
               ),
-            const SizedBox(height: 24),
-            Row(
+            ),
+          ),
+          Padding(
+            padding: desktop
+                ? const EdgeInsets.fromLTRB(28, 12, 28, 28)
+                : const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
@@ -685,8 +702,8 @@ class _FolderAccessSheet extends ConsumerWidget {
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -740,13 +757,19 @@ class _PeerAccessTile extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: .start,
                   children: [
-                    Text(peer.name).size(15).weight(.w800),
+                    Text(
+                      peer.name,
+                    ).size(15).weight(.w800).maxLines(1).overflow(.ellipsis),
                     const SizedBox(height: 3),
                     Text(
-                      hasAccess
-                          ? context.t.folders.access
-                          : context.t.folders.noAccess,
-                    ).size(12).color(context.colors.onSurfaceVariant),
+                          hasAccess
+                              ? context.t.folders.access
+                              : context.t.folders.noAccess,
+                        )
+                        .size(12)
+                        .color(context.colors.onSurfaceVariant)
+                        .maxLines(1)
+                        .overflow(.ellipsis),
                   ],
                 ),
               ),
@@ -840,23 +863,7 @@ class _AnimatedPermissionControlsState
             left: context.width >= expressiveCompactBreakpoint ? 16 : 0,
             top: context.width < expressiveCompactBreakpoint ? 18 : 0,
           ),
-          child: M3EToggleButtonGroup(
-            type: .connected,
-            style: .filled,
-            size: .sm,
-            selectedIndices: selected,
-            onSelectedIndicesChanged: widget.onChanged,
-            actions: [
-              M3EToggleButtonGroupAction(
-                icon: const Icon(Icons.north_rounded, size: 17),
-                label: Text(context.t.folders.sendFiles),
-              ),
-              M3EToggleButtonGroupAction(
-                icon: const Icon(Icons.south_rounded, size: 17),
-                label: Text(context.t.folders.receiveFiles),
-              ),
-            ],
-          ),
+          child: _group(context, selected),
         ),
       ),
       builder: (context, child) {
@@ -871,5 +878,26 @@ class _AnimatedPermissionControlsState
         );
       },
     );
+  }
+
+  Widget _group(BuildContext context, Set<int> selected) {
+    final group = M3EToggleButtonGroup(
+      type: .connected,
+      style: .filled,
+      size: .sm,
+      selectedIndices: selected,
+      onSelectedIndicesChanged: widget.onChanged,
+      actions: [
+        M3EToggleButtonGroupAction(
+          icon: const Icon(Icons.north_rounded, size: 17),
+          label: Text(context.t.folders.send),
+        ),
+        M3EToggleButtonGroupAction(
+          icon: const Icon(Icons.south_rounded, size: 17),
+          label: Text(context.t.folders.receive),
+        ),
+      ],
+    );
+    return group;
   }
 }

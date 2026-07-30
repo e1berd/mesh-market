@@ -184,6 +184,8 @@ class _Translations$folders$ru implements Translations$folders$en {
 	@override String get remove => 'Удалить папку';
 	@override String get sendFiles => 'Отправлять файлы';
 	@override String get receiveFiles => 'Получать файлы';
+	@override String get send => 'Отправлять';
+	@override String get receive => 'Получать';
 	@override String get remoteMissing => 'Нет на удалённом устройстве';
 	@override String get remoteAvailable => 'Доступна на удалённом';
 	@override String conflicts({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
@@ -512,6 +514,8 @@ extension on TranslationsRu {
 			'folders.remove' => 'Удалить папку',
 			'folders.sendFiles' => 'Отправлять файлы',
 			'folders.receiveFiles' => 'Получать файлы',
+			'folders.send' => 'Отправлять',
+			'folders.receive' => 'Получать',
 			'folders.remoteMissing' => 'Нет на удалённом устройстве',
 			'folders.remoteAvailable' => 'Доступна на удалённом',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} конфликт', few: '${n} конфликта', many: '${n} конфликтов', other: '${n} конфликта', ), 

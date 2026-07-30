@@ -327,6 +327,12 @@ class Translations$folders$en {
 	/// en: 'Receive files'
 	String get receiveFiles => 'Receive files';
 
+	/// en: 'Send'
+	String get send => 'Send';
+
+	/// en: 'Receive'
+	String get receive => 'Receive';
+
 	/// en: 'Not available on remote'
 	String get remoteMissing => 'Not available on remote';
 
@@ -1008,6 +1014,8 @@ extension on Translations {
 			'folders.remove' => 'Remove folder',
 			'folders.sendFiles' => 'Send files',
 			'folders.receiveFiles' => 'Receive files',
+			'folders.send' => 'Send',
+			'folders.receive' => 'Receive',
 			'folders.remoteMissing' => 'Not available on remote',
 			'folders.remoteAvailable' => 'Available on remote',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} conflict', other: '${n} conflicts', ), 
