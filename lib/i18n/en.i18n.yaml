@@ -168,6 +168,9 @@ share:
   declined: Share declined
 
 activity:
+  filterAll: All
+  filterTransfers: Transfers
+  filterProblems: Problems
   today: TODAY
   syncedToday: '{bytes} synced today'
   upToDate: All devices up to date

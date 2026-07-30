@@ -176,6 +176,9 @@ share:
   declined: Запрос отклонён
 
 activity:
+  filterAll: Все
+  filterTransfers: Передачи
+  filterProblems: Проблемы
   today: СЕГОДНЯ
   syncedToday: 'Синхронизировано сегодня: {bytes}'
   upToDate: Все устройства актуальны

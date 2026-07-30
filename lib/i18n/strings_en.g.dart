@@ -570,6 +570,15 @@ class Translations$activity$en {
 
 	// Translations
 
+	/// en: 'All'
+	String get filterAll => 'All';
+
+	/// en: 'Transfers'
+	String get filterTransfers => 'Transfers';
+
+	/// en: 'Problems'
+	String get filterProblems => 'Problems';
+
 	/// en: 'TODAY'
 	String get today => 'TODAY';
 
@@ -1139,6 +1148,9 @@ extension on Translations {
 			'share.reject' => 'Reject',
 			'share.accepted' => ({required Object folder}) => 'Folder “${folder}” added',
 			'share.declined' => 'Share declined',
+			'activity.filterAll' => 'All',
+			'activity.filterTransfers' => 'Transfers',
+			'activity.filterProblems' => 'Problems',
 			'activity.today' => 'TODAY',
 			'activity.syncedToday' => ({required Object bytes}) => '${bytes} synced today',
 			'activity.upToDate' => 'All devices up to date',

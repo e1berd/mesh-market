@@ -1,6 +1,5 @@
 import 'package:declar_ui/declar_ui.dart';
 import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:motor/motor.dart';
@@ -10,7 +9,6 @@ import '../../core/models.dart';
 import '../../core/pairing.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/open_path.dart';
-import '../../platform/storage_access.dart';
 import '../../state/conflicts_provider.dart';
 import '../../state/folders_provider.dart';
 import '../../state/peers_provider.dart';
@@ -19,46 +17,15 @@ import '../widgets/conflict_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
 import '../widgets/m3e_options_menu.dart';
-import 'add_folder_screen.dart';
 
 class FoldersScreen extends ConsumerWidget {
   const FoldersScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final desktop =
-        MediaQuery.sizeOf(context).width >= expressiveMediumBreakpoint;
-
     return SafeArea(
       top: false,
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          Padding(
-            padding: expressiveScreenPadding(context).copyWith(bottom: 8),
-            child: ExpressiveReveal(
-              child: Row(
-                children: [
-                  if (desktop)
-                    Text(
-                      context.t.nav.folders,
-                    ).size(32).weight(.w800).padding(right: 20),
-                  const Spacer(),
-                  M3EButton.icon(
-                    onPressed: () => _add(context, ref),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(context.t.folders.add),
-                    size: .md,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: ExpressiveSwitcher(child: _foldersBody(context, ref)),
-          ),
-        ],
-      ),
+      child: ExpressiveSwitcher(child: _foldersBody(context, ref)),
     );
   }
 
@@ -127,7 +94,10 @@ class FoldersScreen extends ConsumerWidget {
               Alignment.centerRight,
             ),
           ),
-          listPadding: expressiveListPaddingFor(context),
+          listPadding: EdgeInsets.only(
+            top: expressiveScreenPadding(context).top,
+            bottom: expressiveScreenPadding(context).bottom,
+          ),
         );
       },
     );
@@ -160,22 +130,6 @@ class FoldersScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    if (!await ensureStorageAccess()) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.t.folders.storageDenied)),
-        );
-      }
-      return;
-    }
-    final picked = await FilePicker.platform.getDirectoryPath();
-    if (picked == null) return;
-    final path = resolveAndroidDirectory(picked);
-
-    if (context.mounted) await showAddFolderFlow(context, path);
   }
 }
 
@@ -514,7 +468,7 @@ class _DesktopFolderGrid extends ConsumerWidget {
           for (final peer in ref.watch(pairedPeersProvider).value ?? const [])
             peer.deviceId,
         };
-        final padding = expressiveScreenPadding(context).copyWith(top: 0);
+        final padding = expressiveScreenPadding(context);
         const gap = 16.0;
         final available = _desktopGridAvailable(constraints.maxWidth, padding);
         final columns = _desktopGridColumns(available);

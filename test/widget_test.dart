@@ -8,7 +8,7 @@ import 'package:mesh_market/state/identity_provider.dart';
 import 'package:mesh_market/state/peers_provider.dart';
 
 void main() {
-  testWidgets('boots into the devices destination', (tester) async {
+  testWidgets('navigates to the devices destination', (tester) async {
     final identity = await _fakeIdentity();
 
     await tester.pumpWidget(
@@ -25,6 +25,12 @@ void main() {
         child: const MeshMarketApp(),
       ),
     );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('Devices').evaluate().isNotEmpty) break;
+    }
+    await tester.tap(find.text('Devices').first);
+
     for (var i = 0; i < 50; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('Paired devices').evaluate().isNotEmpty) break;

@@ -287,6 +287,9 @@ class _Translations$activity$ru implements Translations$activity$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get filterAll => 'Все';
+	@override String get filterTransfers => 'Передачи';
+	@override String get filterProblems => 'Проблемы';
 	@override String get today => 'СЕГОДНЯ';
 	@override String syncedToday({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}';
 	@override String get upToDate => 'Все устройства актуальны';
@@ -603,6 +606,9 @@ extension on TranslationsRu {
 			'share.reject' => 'Отклонить',
 			'share.accepted' => ({required Object folder}) => 'Папка «${folder}» добавлена',
 			'share.declined' => 'Запрос отклонён',
+			'activity.filterAll' => 'Все',
+			'activity.filterTransfers' => 'Передачи',
+			'activity.filterProblems' => 'Проблемы',
 			'activity.today' => 'СЕГОДНЯ',
 			'activity.syncedToday' => ({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}',
 			'activity.upToDate' => 'Все устройства актуальны',

@@ -1,5 +1,6 @@
 import 'package:declar_ui/declar_ui.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:motor/motor.dart';
@@ -50,7 +51,7 @@ List<_Destination> _destinations(
   required VoidCallback onLinkDevice,
   required VoidCallback onShowActivity,
   required VoidCallback onSyncNow,
-  required ActivityFilter activityFilter,
+  required ValueListenable<ActivityFilter> activityFilter,
 }) => [
   _Destination(
     Icons.home_outlined,
@@ -104,9 +105,15 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
   bool _showPair = false;
-  ActivityFilter _activityFilter = ActivityFilter.all;
+  final _activityFilter = ValueNotifier(ActivityFilter.all);
   final _handledShares = <IncomingShare>{};
   final _handledPairs = <IncomingPair>{};
+
+  @override
+  void dispose() {
+    _activityFilter.dispose();
+    super.dispose();
+  }
 
   void _select(int next) => setState(() {
     _index = next;
@@ -295,6 +302,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                               style: .tonal,
                               size: .md,
                             ),
+                          ] else if (_index == 1) ...[
+                            M3EButton.icon(
+                              onPressed: _addFolder,
+                              icon: const Icon(Icons.add_rounded),
+                              label: Text(context.t.folders.add),
+                              size: .md,
+                            ),
                           ] else if (_index == 2) ...[
                             M3EButton.icon(
                               onPressed: linkDevice,
@@ -314,18 +328,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                   ),
                                 ),
                                 M3EToggleButtonGroupAction(
-                                  label: Text(context.t.activity.filterProblems),
+                                  label: Text(
+                                    context.t.activity.filterProblems,
+                                  ),
                                 ),
                               ],
                               type: .connected,
                               size: .sm,
                               style: .tonal,
                               overflow: M3EButtonGroupOverflow.none,
-                              selectedIndex: _activityFilter.index,
+                              selectedIndex: _activityFilter.value.index,
                               onSelectedIndexChanged: (index) {
                                 if (index == null) return;
                                 setState(() {
-                                  _activityFilter = ActivityFilter.values[index];
+                                  _activityFilter.value =
+                                      ActivityFilter.values[index];
                                 });
                               },
                             ),
@@ -343,7 +360,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
 
     return Scaffold()
-        .appBar(AppBar(title: Text(active.titleLabel).weight(.w800)))
+        .appBar(
+          AppBar(
+            title: Text(active.titleLabel).weight(.w800),
+            actions: [
+              if (_index == 1)
+                IconButton(
+                  tooltip: context.t.folders.add,
+                  onPressed: _addFolder,
+                  icon: const Icon(Icons.add_rounded),
+                ),
+            ],
+          ),
+        )
         .body(pages)
         .bottomNavigation(
           NavigationBar(

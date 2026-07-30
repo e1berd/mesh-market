@@ -53,10 +53,7 @@ class DevicesScreen extends ConsumerWidget {
             if (MediaQuery.sizeOf(context).width >=
                 expressiveMediumBreakpoint) {
               return SizedBox.expand(
-                child: _DesktopDevicesLayout(
-                  name: name,
-                  peers: peers,
-                ),
+                child: _DesktopDevicesLayout(name: name, peers: peers),
               );
             }
 
@@ -323,10 +320,7 @@ class DevicesScreen extends ConsumerWidget {
 }
 
 class _DesktopDevicesLayout extends ConsumerWidget {
-  const _DesktopDevicesLayout({
-    required this.name,
-    required this.peers,
-  });
+  const _DesktopDevicesLayout({required this.name, required this.peers});
 
   final AsyncValue<String> name;
   final AsyncValue<List<PairingPayload>> peers;

@@ -1,4 +1,5 @@
 import 'package:declar_ui/declar_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3e_core/m3e_core.dart';
 
@@ -6,6 +7,7 @@ import '../../i18n/strings.g.dart';
 import '../../state/events_provider.dart';
 import '../../state/peers_provider.dart';
 import '../../sync/sync_event.dart';
+import '../widgets/activity_event_tile.dart';
 import '../widgets/conflict_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
@@ -16,9 +18,9 @@ const _activityDesktopWidth = 940.0;
 enum ActivityFilter { all, transfers, problems }
 
 class ActivityScreen extends ConsumerWidget {
-  const ActivityScreen({super.key, this.filter = ActivityFilter.all});
+  const ActivityScreen({super.key, required this.filter});
 
-  final ActivityFilter filter;
+  final ValueListenable<ActivityFilter> filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,20 +28,28 @@ class ActivityScreen extends ConsumerWidget {
     final peers = ref.watch(pairedPeersProvider).value ?? const [];
     final names = {for (final peer in peers) peer.deviceId: peer.name};
 
-    return SafeArea(
-      top: false,
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          if (filter != ActivityFilter.problems) const LiveTransactions(),
-          Expanded(
-            child: _ActivityBody(
-              events: events,
-              names: names,
-              filter: filter,
+    return ValueListenableBuilder<ActivityFilter>(
+      valueListenable: filter,
+      builder: (context, activeFilter, _) => SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            if (activeFilter != ActivityFilter.problems)
+              const LiveTransactions(),
+            Expanded(
+              child: ExpressiveSwitcher(
+                alignment: Alignment.topLeft,
+                child: _ActivityBody(
+                  key: ValueKey(activeFilter),
+                  events: events,
+                  names: names,
+                  filter: activeFilter,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -47,6 +57,7 @@ class ActivityScreen extends ConsumerWidget {
 
 class _ActivityBody extends ConsumerWidget {
   const _ActivityBody({
+    super.key,
     required this.events,
     required this.names,
     required this.filter,
