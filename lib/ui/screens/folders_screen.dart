@@ -175,7 +175,7 @@ class FoldersScreen extends ConsumerWidget {
     if (picked == null) return;
     final path = resolveAndroidDirectory(picked);
 
-    if (context.mounted) context.push(AddFolderScreen(path: path));
+    if (context.mounted) await showAddFolderFlow(context, path);
   }
 }
 

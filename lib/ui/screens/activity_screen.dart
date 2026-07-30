@@ -6,15 +6,19 @@ import '../../i18n/strings.g.dart';
 import '../../state/events_provider.dart';
 import '../../state/peers_provider.dart';
 import '../../sync/sync_event.dart';
-import '../widgets/activity_event_tile.dart';
+import '../widgets/conflict_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expressive.dart';
 import '../widgets/live_transactions.dart';
 
-const _activityDesktopWidth = 960.0;
+const _activityDesktopWidth = 940.0;
+
+enum ActivityFilter { all, transfers, problems }
 
 class ActivityScreen extends ConsumerWidget {
-  const ActivityScreen({super.key});
+  const ActivityScreen({super.key, this.filter = ActivityFilter.all});
+
+  final ActivityFilter filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,9 +31,13 @@ class ActivityScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          const LiveTransactions(),
+          if (filter != ActivityFilter.problems) const LiveTransactions(),
           Expanded(
-            child: _ActivityBody(events: events, names: names),
+            child: _ActivityBody(
+              events: events,
+              names: names,
+              filter: filter,
+            ),
           ),
         ],
       ),
@@ -38,65 +46,41 @@ class ActivityScreen extends ConsumerWidget {
 }
 
 class _ActivityBody extends ConsumerWidget {
-  const _ActivityBody({required this.events, required this.names});
+  const _ActivityBody({
+    required this.events,
+    required this.names,
+    required this.filter,
+  });
 
   final List<SyncEvent> events;
   final Map<String, String> names;
+  final ActivityFilter filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (events.isEmpty) {
-      return EmptyState(
-        icon: Icons.sync_rounded,
-        title: context.t.activity.empty,
-        message: context.t.activity.emptyHint,
-      );
+    final groups = <String, List<int>>{};
+    for (var i = 0; i < events.length; i++) {
+      if (!_matchesFilter(events[i].kind, filter)) continue;
+      final at = events[i].at.toLocal();
+      final key = '${at.year}-${at.month}-${at.day}';
+      groups.putIfAbsent(key, () => []).add(i);
     }
 
-    if (MediaQuery.sizeOf(context).width >= expressiveMediumBreakpoint) {
-      final padding = expressiveScreenPadding(context).copyWith(top: 0);
-      return ExpressiveReveal(
-        child: Padding(
-          padding: padding,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: _activityDesktopWidth,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ListView(
-                  key: const ValueKey('activity-desktop-list'),
-                  padding: EdgeInsets.zero,
-                  children: [
-                    M3ECardList(
-                      itemCount: events.length,
-                      itemBuilder: (context, index) => Row(
-                        children: [
-                          Expanded(
-                            child: _ActivityEventRow(
-                              event: events[index],
-                              names: names,
-                            ),
-                          ),
-                          ActivityEventMenu(
-                            event: events[index],
-                            onDelete: () => ref
-                                .read(syncEventsProvider.notifier)
-                                .removeAt(index),
-                          ),
-                        ],
-                      ),
-                      outerRadius: expressiveListOuterRadius,
-                      innerRadius: expressiveListInnerRadius,
-                      gap: expressiveListGap,
-                      color: context.colors.surfaceContainerHigh,
-                      padding: expressiveListPadding,
-                      margin: expressiveListMargin,
-                    ),
-                  ],
-                ),
+    final padding = expressiveScreenPadding(context).copyWith(top: 0);
+
+    if (groups.isEmpty) {
+      return Padding(
+        padding: padding,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _activityDesktopWidth),
+            child: SizedBox(
+              width: double.infinity,
+              child: EmptyState(
+                icon: Icons.sync_rounded,
+                title: context.t.activity.empty,
+                message: context.t.activity.emptyHint,
               ),
             ),
           ),
@@ -105,17 +89,67 @@ class _ActivityBody extends ConsumerWidget {
     }
 
     return ExpressiveReveal(
-      child: ListView.builder(
-        key: const ValueKey('activity-list'),
-        padding: expressiveListPaddingFor(context),
-        itemCount: events.length,
-        itemBuilder: (context, index) => Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, expressiveListGap + 3),
-          child: ActivityEventTile(
-            event: events[index],
-            onDelete: () =>
-                ref.read(syncEventsProvider.notifier).removeAt(index),
-            child: _ActivityEventRow(event: events[index], names: names),
+      child: Padding(
+        padding: padding,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _activityDesktopWidth),
+            child: SizedBox(
+              width: double.infinity,
+              child: ListView(
+                key: const ValueKey('activity-list'),
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final entry in groups.entries) ...[
+                    Text(_dayLabel(context, events[entry.value.first].at))
+                        .size(12)
+                        .weight(.w800)
+                        .letterSpacing(.3)
+                        .color(context.colors.onSurfaceVariant)
+                        .padding(left: 8, top: 6, bottom: 8),
+                    M3ECardList(
+                      itemCount: entry.value.length,
+                      itemBuilder: (context, position) {
+                        final index = entry.value[position];
+                        final event = events[index];
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: _ActivityEventRow(
+                                event: event,
+                                names: names,
+                                onResolve:
+                                    event.kind == SyncEventKind.conflict &&
+                                        event.folderId != null
+                                    ? () => showConflictSheet(
+                                        context,
+                                        event.folderId!,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            ActivityEventMenu(
+                              event: event,
+                              onDelete: () => ref
+                                  .read(syncEventsProvider.notifier)
+                                  .removeAt(index),
+                            ),
+                          ],
+                        );
+                      },
+                      outerRadius: expressiveListOuterRadius,
+                      innerRadius: expressiveListInnerRadius,
+                      gap: expressiveListGap,
+                      color: context.colors.surfaceContainerHigh,
+                      padding: expressiveListPadding,
+                      margin: expressiveListMargin,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -123,11 +157,24 @@ class _ActivityBody extends ConsumerWidget {
   }
 }
 
+bool _matchesFilter(SyncEventKind kind, ActivityFilter filter) {
+  return switch (filter) {
+    ActivityFilter.all => true,
+    ActivityFilter.transfers => kind == SyncEventKind.received,
+    ActivityFilter.problems => kind == SyncEventKind.conflict,
+  };
+}
+
 class _ActivityEventRow extends StatelessWidget {
-  const _ActivityEventRow({required this.event, required this.names});
+  const _ActivityEventRow({
+    required this.event,
+    required this.names,
+    this.onResolve,
+  });
 
   final SyncEvent event;
   final Map<String, String> names;
+  final VoidCallback? onResolve;
 
   @override
   Widget build(BuildContext context) {
@@ -185,12 +232,34 @@ class _ActivityEventRow extends StatelessWidget {
                   foregroundColor: colors.onSurfaceVariant,
                 ),
               ],
+              if (onResolve != null) ...[
+                const SizedBox(height: 10),
+                M3EButton.icon(
+                  onPressed: onResolve,
+                  icon: const Icon(Icons.merge_type_rounded),
+                  label: Text(context.t.activity.actionResolve),
+                  style: .tonal,
+                  size: .sm,
+                ),
+              ],
             ],
           ),
         ),
       ],
     );
   }
+}
+
+String _dayLabel(BuildContext context, DateTime at) {
+  final local = at.toLocal();
+  final now = DateTime.now();
+  if (local.year == now.year &&
+      local.month == now.month &&
+      local.day == now.day) {
+    return context.t.activity.today;
+  }
+  return '${local.day.toString().padLeft(2, '0')}.'
+      '${local.month.toString().padLeft(2, '0')}.${local.year}';
 }
 
 class _TimePill extends StatelessWidget {

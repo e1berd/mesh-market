@@ -8,8 +8,7 @@ import '../../state/peers_provider.dart';
 import '../../state/sync_progress_provider.dart';
 import '../../sync/sync_event.dart';
 import 'expressive.dart';
-
-const _liveMaxWidth = 960.0;
+import 'expressive_progress_bar.dart';
 
 class LiveTransactions extends ConsumerWidget {
   const LiveTransactions({super.key});
@@ -29,23 +28,17 @@ class LiveTransactions extends ConsumerWidget {
 
     return Padding(
       padding: expressiveScreenPadding(context).copyWith(top: 0, bottom: 12),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _liveMaxWidth),
-          child: ExpressiveSection(
-            title: context.t.activity.liveTitle,
-            children: [
-              for (final entry in entries)
-                _TransactionRow(
-                  progress: entry,
-                  peerName: names[entry.peerId] ?? entry.peerId,
-                  folderLabel: labels[entry.folderId] ?? entry.folderId,
-                  you: you,
-                ),
-            ],
-          ),
-        ),
+      child: ExpressiveSection(
+        title: context.t.activity.liveTitle,
+        children: [
+          for (final entry in entries)
+            _TransactionRow(
+              progress: entry,
+              peerName: names[entry.peerId] ?? entry.peerId,
+              folderLabel: labels[entry.folderId] ?? entry.folderId,
+              you: you,
+            ),
+        ],
       ),
     );
   }
@@ -189,12 +182,8 @@ class _Progress extends StatelessWidget {
       children: [
         Text(label).size(12).weight(.w700).color(colors.onSurfaceVariant),
         const SizedBox(height: 8),
-        LinearProgressIndicator(
+        ExpressiveProgressBar(
           value: known ? progress.done / progress.total : null,
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(100),
-          backgroundColor: colors.surfaceContainerHighest,
-          color: colors.primary,
         ),
       ],
     );

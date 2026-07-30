@@ -50,6 +50,7 @@ List<_Destination> _destinations(
   required VoidCallback onLinkDevice,
   required VoidCallback onShowActivity,
   required VoidCallback onSyncNow,
+  required ActivityFilter activityFilter,
 }) => [
   _Destination(
     Icons.home_outlined,
@@ -82,7 +83,7 @@ List<_Destination> _destinations(
     Icons.sync_rounded,
     t.nav.activity,
     t.navShort.activity,
-    ActivityScreen(),
+    ActivityScreen(filter: activityFilter),
   ),
   _Destination(
     Icons.settings_outlined,
@@ -103,6 +104,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
   bool _showPair = false;
+  ActivityFilter _activityFilter = ActivityFilter.all;
   final _handledShares = <IncomingShare>{};
   final _handledPairs = <IncomingPair>{};
 
@@ -118,7 +120,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
     final path = await FilePicker.platform.getDirectoryPath();
     if (path != null && mounted) {
-      context.push(AddFolderScreen(path: resolveAndroidDirectory(path)));
+      await showAddFolderFlow(context, resolveAndroidDirectory(path));
     }
   }
 
@@ -242,6 +244,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       onLinkDevice: linkDevice,
       onShowActivity: () => _select(3),
       onSyncNow: syncNow,
+      activityFilter: _activityFilter,
     );
     final active = destinations[_index];
     final colors = context.colors;
@@ -291,6 +294,40 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                               label: Text(context.t.overview.linkDevice),
                               style: .tonal,
                               size: .md,
+                            ),
+                          ] else if (_index == 2) ...[
+                            M3EButton.icon(
+                              onPressed: linkDevice,
+                              icon: const Icon(Icons.add_link_rounded),
+                              label: Text(context.t.devices.linkDevice),
+                              size: .md,
+                            ),
+                          ] else if (_index == 3) ...[
+                            M3EToggleButtonGroup(
+                              actions: [
+                                M3EToggleButtonGroupAction(
+                                  label: Text(context.t.activity.filterAll),
+                                ),
+                                M3EToggleButtonGroupAction(
+                                  label: Text(
+                                    context.t.activity.filterTransfers,
+                                  ),
+                                ),
+                                M3EToggleButtonGroupAction(
+                                  label: Text(context.t.activity.filterProblems),
+                                ),
+                              ],
+                              type: .connected,
+                              size: .sm,
+                              style: .tonal,
+                              overflow: M3EButtonGroupOverflow.none,
+                              selectedIndex: _activityFilter.index,
+                              onSelectedIndexChanged: (index) {
+                                if (index == null) return;
+                                setState(() {
+                                  _activityFilter = ActivityFilter.values[index];
+                                });
+                              },
                             ),
                           ],
                         ],

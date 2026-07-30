@@ -5,7 +5,7 @@ nav:
   devices: Устройства
   folders: Папки
   pair: Связь
-  activity: Активность
+  activity: Журнал
   settings: Настройки
 
 navShort:
@@ -13,7 +13,7 @@ navShort:
   devices: Устр.
   folders: Папки
   pair: Связь
-  activity: Статус
+  activity: Журнал
   settings: Настр.
 
 overview:
@@ -107,7 +107,9 @@ folders:
     few: '{n} конфликта'
     many: '{n} конфликтов'
     other: '{n} конфликта'
-  conflictsTitle: Разрешение конфликтов
+  conflictsTitle: Выбрать версию
+  conflictSummary: Файл изменён в двух местах
+  conflictSafeHint: Ничего не перезаписано — обе версии сохранены, пока вы не выберете.
   resolveAuto: Решить автоматически
   resolveAutoHint: Оставляет более свежую версию каждого файла
   conflictCurrent: Текущий
@@ -174,6 +176,7 @@ share:
   declined: Запрос отклонён
 
 activity:
+  today: СЕГОДНЯ
   syncedToday: 'Синхронизировано сегодня: {bytes}'
   upToDate: Все устройства актуальны
   remove: Удалить запись
@@ -288,6 +291,12 @@ iceDialog:
 
 addFolder:
   title: Добавить папку
+  folderStep: КАКАЯ ПАПКА
+  devicesStep: КТО ЕЁ СИНХРОНИЗИРУЕТ
+  accessRequiredHint: Без хотя бы одного устройства папка никуда синхронизироваться не будет.
+  advanced: Расширенные
+  advancedHint: Folder ID — сгенерирован из названия
+  createAndSync: Добавить и начать синхронизацию
   change: Изменить
   nameLabel: Название папки
   nameHint: например, Фото

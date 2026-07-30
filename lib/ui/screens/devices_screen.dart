@@ -56,7 +56,6 @@ class DevicesScreen extends ConsumerWidget {
                 child: _DesktopDevicesLayout(
                   name: name,
                   peers: peers,
-                  onLinkDevice: () => _openPair(context),
                 ),
               );
             }
@@ -327,12 +326,10 @@ class _DesktopDevicesLayout extends ConsumerWidget {
   const _DesktopDevicesLayout({
     required this.name,
     required this.peers,
-    required this.onLinkDevice,
   });
 
   final AsyncValue<String> name;
   final AsyncValue<List<PairingPayload>> peers;
-  final VoidCallback onLinkDevice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -343,7 +340,7 @@ class _DesktopDevicesLayout extends ConsumerWidget {
       key: const ValueKey('devices-desktop'),
       padding: padding,
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: Alignment.topLeft,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 980),
           child: SizedBox(
@@ -351,19 +348,6 @@ class _DesktopDevicesLayout extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(context.t.nav.devices).size(28).weight(.w800),
-                    ),
-                    M3EButton.icon(
-                      onPressed: onLinkDevice,
-                      icon: const Icon(Icons.add_link_rounded),
-                      label: Text(context.t.devices.linkDevice),
-                      size: .md,
-                    ),
-                  ],
-                ).padding(bottom: 16),
                 ExpressiveReveal(
                   child: const DevicesScreen()._thisDevice(context, name),
                 ),

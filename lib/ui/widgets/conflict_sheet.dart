@@ -7,19 +7,36 @@ import '../../i18n/strings.g.dart';
 import '../../state/conflict_controller.dart';
 import '../../state/conflicts_provider.dart';
 import 'conflict_diff_view.dart';
+import 'expressive.dart';
 
 void showConflictSheet(BuildContext context, String folderId) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => _ConflictSheet(folderId: folderId),
+  if (context.width >= expressiveMediumBreakpoint) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: 760,
+          height: 720,
+          child: _ConflictSheet(folderId: folderId),
+        ),
+      ),
+    );
+    return;
+  }
+  Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) =>
+          Scaffold(body: _ConflictSheet(folderId: folderId, fullPage: true)),
+    ),
   );
 }
 
 class _ConflictSheet extends ConsumerStatefulWidget {
-  const _ConflictSheet({required this.folderId});
+  const _ConflictSheet({required this.folderId, this.fullPage = false});
 
   final String folderId;
+  final bool fullPage;
 
   @override
   ConsumerState<_ConflictSheet> createState() => _ConflictSheetState();
@@ -28,6 +45,7 @@ class _ConflictSheet extends ConsumerStatefulWidget {
 class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
   int _selected = 0;
   bool _closing = false;
+  bool _resolving = false;
 
   void _scheduleClose() {
     if (_closing) return;
@@ -43,13 +61,25 @@ class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
   }
 
   Future<void> _keepCurrent(FolderConflict conflict) async {
-    await ref.read(conflictControllerProvider).keepCurrent(conflict);
-    if (mounted) setState(() => _selected = 0);
+    if (_resolving) return;
+    setState(() => _resolving = true);
+    try {
+      await ref.read(conflictControllerProvider).keepCurrent(conflict);
+      if (mounted) setState(() => _selected = 0);
+    } finally {
+      if (mounted) setState(() => _resolving = false);
+    }
   }
 
   Future<void> _useIncoming(FolderConflict conflict) async {
-    await ref.read(conflictControllerProvider).useIncoming(conflict);
-    if (mounted) setState(() => _selected = 0);
+    if (_resolving) return;
+    setState(() => _resolving = true);
+    try {
+      await ref.read(conflictControllerProvider).useIncoming(conflict);
+      if (mounted) setState(() => _selected = 0);
+    } finally {
+      if (mounted) setState(() => _resolving = false);
+    }
   }
 
   @override
@@ -57,9 +87,9 @@ class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
     final colors = context.colors;
     final async = ref.watch(folderConflictsProvider(widget.folderId));
 
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .85,
+    return Material(
+      color: colors.surface,
+      child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
@@ -67,26 +97,61 @@ class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
             children: [
               Row(
                 children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(
+                      widget.fullPage
+                          ? Icons.arrow_back_rounded
+                          : Icons.close_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       context.t.folders.conflictsTitle,
                     ).size(20).weight(.w800),
                   ),
-                  M3EButton.icon(
-                    onPressed: _auto,
-                    icon: const Icon(Icons.auto_fix_high_rounded),
-                    label: Text(context.t.folders.resolveAuto),
-                    style: .tonal,
-                    size: .sm,
-                  ),
                 ],
               ),
-              Text(
-                context.t.folders.resolveAutoHint,
-              ).size(12).color(colors.onSurfaceVariant).padding(top: 2, bottom: 12),
+              Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 14),
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Row(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Icon(
+                      Icons.merge_type_rounded,
+                      color: colors.onErrorContainer,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        children: [
+                          Text(context.t.folders.conflictSummary)
+                              .size(17)
+                              .weight(.w800)
+                              .color(colors.onErrorContainer),
+                          const SizedBox(height: 5),
+                          Text(context.t.folders.conflictSafeHint)
+                              .size(13)
+                              .color(
+                                colors.onErrorContainer.withValues(alpha: .9),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Expanded(
                 child: async.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
                   error: (error, _) => Center(child: Text('$error')),
                   data: (list) {
                     if (list.isEmpty) {
@@ -123,16 +188,24 @@ class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
                           children: [
                             Expanded(
                               child: M3EButton(
-                                onPressed: () => _keepCurrent(conflict),
+                                onPressed: _resolving
+                                    ? null
+                                    : () => _keepCurrent(conflict),
                                 style: .tonal,
-                                child: Text(context.t.folders.conflictKeepCurrent),
+                                child: Text(
+                                  context.t.folders.conflictKeepCurrent,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: M3EButton(
-                                onPressed: () => _useIncoming(conflict),
-                                child: Text(context.t.folders.conflictUseIncoming),
+                                onPressed: _resolving
+                                    ? null
+                                    : () => _useIncoming(conflict),
+                                child: Text(
+                                  context.t.folders.conflictUseIncoming,
+                                ),
                               ),
                             ),
                           ],
@@ -140,6 +213,22 @@ class _ConflictSheetState extends ConsumerState<_ConflictSheet> {
                       ],
                     );
                   },
+                ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: colors.surfaceContainer,
+                borderRadius: BorderRadius.circular(24),
+                child: ListTile(
+                  leading: const Icon(Icons.auto_fix_high_rounded),
+                  title: Text(context.t.folders.resolveAuto).weight(.w800),
+                  subtitle: Text(context.t.folders.resolveAutoHint),
+                  trailing: M3EButton(
+                    onPressed: _resolving ? null : _auto,
+                    style: .outlined,
+                    size: .sm,
+                    child: Text(context.t.folders.resolveAuto),
+                  ),
                 ),
               ),
             ],
@@ -185,7 +274,9 @@ class _Selector extends StatelessWidget {
                 .size(12)
                 .weight(.w700)
                 .color(
-                  active ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                  active
+                      ? colors.onSecondaryContainer
+                      : colors.onSurfaceVariant,
                 ),
           ).onTap(() => onSelect(index));
         },

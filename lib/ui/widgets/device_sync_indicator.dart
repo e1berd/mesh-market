@@ -10,6 +10,7 @@ import '../../state/storage_provider.dart';
 import '../../state/sync_progress_provider.dart';
 import '../../state/sync_status_provider.dart';
 import 'expressive.dart';
+import 'expressive_progress_bar.dart';
 
 const _byteUnits = ['B', 'KB', 'MB', 'GB', 'TB'];
 const _activityWindow = Duration(seconds: 6);
@@ -83,10 +84,11 @@ class _DeviceSyncIndicatorState extends ConsumerState<DeviceSyncIndicator> {
         ? context.t.devices.connecting
         : context.t.devices.syncing;
 
-    _scheduleExpiry(
-      [sync.lastReceived, sync.lastConnecting, sync.lastConflict],
-      now,
-    );
+    _scheduleExpiry([
+      sync.lastReceived,
+      sync.lastConnecting,
+      sync.lastConflict,
+    ], now);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -132,12 +134,8 @@ class _DeviceSyncIndicatorState extends ConsumerState<DeviceSyncIndicator> {
             child: syncing
                 ? Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: LinearProgressIndicator(
+                    child: ExpressiveProgressBar(
                       value: transferring ? done / total : null,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(100),
-                      backgroundColor: colors.surfaceContainerHighest,
-                      color: colors.primary,
                     ),
                   )
                 : const SizedBox(width: double.infinity),
@@ -203,7 +201,11 @@ class _StorageStat extends StatelessWidget {
     return Row(
       mainAxisSize: .min,
       children: [
-        Icon(Icons.sd_storage_rounded, size: 16, color: colors.onSurfaceVariant),
+        Icon(
+          Icons.sd_storage_rounded,
+          size: 16,
+          color: colors.onSurfaceVariant,
+        ),
         const SizedBox(width: 6),
         Text(
           value.when(

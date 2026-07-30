@@ -5,7 +5,7 @@ nav:
   devices: Devices
   folders: Folders
   pair: Pair
-  activity: Activity
+  activity: Journal
   settings: Settings
 
 navShort:
@@ -13,7 +13,7 @@ navShort:
   devices: Devices
   folders: Folders
   pair: Pair
-  activity: Activity
+  activity: Journal
   settings: Settings
 
 overview:
@@ -99,7 +99,9 @@ folders:
   conflicts:
     one: '{n} conflict'
     other: '{n} conflicts'
-  conflictsTitle: Resolve conflicts
+  conflictsTitle: Choose a version
+  conflictSummary: A file was changed in two places
+  conflictSafeHint: Nothing was overwritten — both versions are kept until you choose.
   resolveAuto: Resolve automatically
   resolveAutoHint: Keeps the most recently changed version of each file
   conflictCurrent: Current
@@ -166,6 +168,7 @@ share:
   declined: Share declined
 
 activity:
+  today: TODAY
   syncedToday: '{bytes} synced today'
   upToDate: All devices up to date
   remove: Remove entry
@@ -280,6 +283,12 @@ iceDialog:
 
 addFolder:
   title: Add folder
+  folderStep: WHICH FOLDER
+  devicesStep: WHO SYNCS IT
+  accessRequiredHint: Without at least one device the folder syncs nowhere.
+  advanced: Advanced
+  advancedHint: Folder ID — generated from the name
+  createAndSync: Add and start syncing
   change: Change
   nameLabel: Folder name
   nameHint: e.g. Photos

@@ -78,8 +78,8 @@ class Translations$nav$en {
 	/// en: 'Pair'
 	String get pair => 'Pair';
 
-	/// en: 'Activity'
-	String get activity => 'Activity';
+	/// en: 'Journal'
+	String get activity => 'Journal';
 
 	/// en: 'Settings'
 	String get settings => 'Settings';
@@ -105,8 +105,8 @@ class Translations$navShort$en {
 	/// en: 'Pair'
 	String get pair => 'Pair';
 
-	/// en: 'Activity'
-	String get activity => 'Activity';
+	/// en: 'Journal'
+	String get activity => 'Journal';
 
 	/// en: 'Settings'
 	String get settings => 'Settings';
@@ -354,8 +354,14 @@ class Translations$folders$en {
 		other: '${n} conflicts',
 	);
 
-	/// en: 'Resolve conflicts'
-	String get conflictsTitle => 'Resolve conflicts';
+	/// en: 'Choose a version'
+	String get conflictsTitle => 'Choose a version';
+
+	/// en: 'A file was changed in two places'
+	String get conflictSummary => 'A file was changed in two places';
+
+	/// en: 'Nothing was overwritten — both versions are kept until you choose.'
+	String get conflictSafeHint => 'Nothing was overwritten — both versions are kept until you choose.';
 
 	/// en: 'Resolve automatically'
 	String get resolveAuto => 'Resolve automatically';
@@ -563,6 +569,9 @@ class Translations$activity$en {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+
+	/// en: 'TODAY'
+	String get today => 'TODAY';
 
 	/// en: '{bytes} synced today'
 	String syncedToday({required Object bytes}) => '${bytes} synced today';
@@ -909,6 +918,24 @@ class Translations$addFolder$en {
 	/// en: 'Add folder'
 	String get title => 'Add folder';
 
+	/// en: 'WHICH FOLDER'
+	String get folderStep => 'WHICH FOLDER';
+
+	/// en: 'WHO SYNCS IT'
+	String get devicesStep => 'WHO SYNCS IT';
+
+	/// en: 'Without at least one device the folder syncs nowhere.'
+	String get accessRequiredHint => 'Without at least one device the folder syncs nowhere.';
+
+	/// en: 'Advanced'
+	String get advanced => 'Advanced';
+
+	/// en: 'Folder ID — generated from the name'
+	String get advancedHint => 'Folder ID — generated from the name';
+
+	/// en: 'Add and start syncing'
+	String get createAndSync => 'Add and start syncing';
+
 	/// en: 'Change'
 	String get change => 'Change';
 
@@ -974,13 +1001,13 @@ extension on Translations {
 			'nav.devices' => 'Devices',
 			'nav.folders' => 'Folders',
 			'nav.pair' => 'Pair',
-			'nav.activity' => 'Activity',
+			'nav.activity' => 'Journal',
 			'nav.settings' => 'Settings',
 			'navShort.overview' => 'Overview',
 			'navShort.devices' => 'Devices',
 			'navShort.folders' => 'Folders',
 			'navShort.pair' => 'Pair',
-			'navShort.activity' => 'Activity',
+			'navShort.activity' => 'Journal',
 			'navShort.settings' => 'Settings',
 			'overview.status' => 'Status',
 			'overview.allSynced' => 'Everything is in sync',
@@ -1049,7 +1076,9 @@ extension on Translations {
 			'folders.remoteMissing' => 'Not available on remote',
 			'folders.remoteAvailable' => 'Available on remote',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} conflict', other: '${n} conflicts', ), 
-			'folders.conflictsTitle' => 'Resolve conflicts',
+			'folders.conflictsTitle' => 'Choose a version',
+			'folders.conflictSummary' => 'A file was changed in two places',
+			'folders.conflictSafeHint' => 'Nothing was overwritten — both versions are kept until you choose.',
 			'folders.resolveAuto' => 'Resolve automatically',
 			'folders.resolveAutoHint' => 'Keeps the most recently changed version of each file',
 			'folders.conflictCurrent' => 'Current',
@@ -1110,6 +1139,7 @@ extension on Translations {
 			'share.reject' => 'Reject',
 			'share.accepted' => ({required Object folder}) => 'Folder “${folder}” added',
 			'share.declined' => 'Share declined',
+			'activity.today' => 'TODAY',
 			'activity.syncedToday' => ({required Object bytes}) => '${bytes} synced today',
 			'activity.upToDate' => 'All devices up to date',
 			'activity.remove' => 'Remove entry',
@@ -1213,6 +1243,12 @@ extension on Translations {
 			'iceDialog.cancel' => 'Cancel',
 			'iceDialog.add' => 'Add',
 			'addFolder.title' => 'Add folder',
+			'addFolder.folderStep' => 'WHICH FOLDER',
+			'addFolder.devicesStep' => 'WHO SYNCS IT',
+			'addFolder.accessRequiredHint' => 'Without at least one device the folder syncs nowhere.',
+			'addFolder.advanced' => 'Advanced',
+			'addFolder.advancedHint' => 'Folder ID — generated from the name',
+			'addFolder.createAndSync' => 'Add and start syncing',
 			'addFolder.change' => 'Change',
 			'addFolder.nameLabel' => 'Folder name',
 			'addFolder.nameHint' => 'e.g. Photos',

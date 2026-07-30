@@ -13,6 +13,23 @@ import '../../state/peers_provider.dart';
 import '../../state/share_controller.dart';
 import '../widgets/expressive.dart';
 
+Future<bool?> showAddFolderFlow(BuildContext context, String path) {
+  if (context.width >= expressiveMediumBreakpoint) {
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: 720,
+          height: 760,
+          child: AddFolderScreen(path: path),
+        ),
+      ),
+    );
+  }
+  return context.push<bool>(AddFolderScreen(path: path));
+}
+
 class _Grant {
   _Grant({this.granted = false, this.canSend = true, this.canReceive = true});
   bool granted;
@@ -36,6 +53,7 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
   late String _path = widget.path;
   bool _idTouched = false;
   bool _busy = false;
+  bool _advanced = false;
 
   @override
   void initState() {
@@ -85,7 +103,9 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
     final peers = ref.read(pairedPeersProvider).value ?? const [];
     final id = _id.text.trim();
     setState(() => _busy = true);
-    final outcome = await ref.read(foldersProvider.notifier).create(
+    final outcome = await ref
+        .read(foldersProvider.notifier)
+        .create(
           path: _path,
           label: _name.text.trim(),
           folderId: id,
@@ -110,8 +130,9 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
       );
       return;
     }
-    final folder = (ref.read(foldersProvider).value ?? const [])
-        .firstWhere((f) => f.id == id);
+    final folder = (ref.read(foldersProvider).value ?? const []).firstWhere(
+      (f) => f.id == id,
+    );
     final share = ref.read(shareControllerProvider);
     for (final peer in peers) {
       if (_grants[peer.deviceId]?.granted ?? false) {
@@ -126,31 +147,55 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
     final t = context.t;
     final peers = ref.watch(pairedPeersProvider).value ?? const [];
     return Scaffold()
-        .appBar(AppBar(title: Text(t.addFolder.title)))
+        .appBar(
+          AppBar(
+            leading: IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.close_rounded),
+            ),
+            title: Text(t.addFolder.title).weight(.w800),
+          ),
+        )
         .body(
           SafeArea(
             top: false,
             child: ExpressiveResponsiveCenter(
-              maxWidth: 640,
+              maxWidth: 680,
               child: ExpressiveReveal(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    children: [
-                      _pathChip(context),
-                      const SizedBox(height: 16),
-                      ExpressivePanel(child: _fields(context)),
-                      const SizedBox(height: 16),
-                      _accessSection(context, peers),
-                      const SizedBox(height: 24),
-                      M3EButton(
-                        onPressed: _submit,
-                        enabled: _valid && !_busy,
-                        size: .lg,
-                        child: Text(t.addFolder.create),
+                child: Column(
+                  crossAxisAlignment: .stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: .stretch,
+                          children: [
+                            _stepTitle(context, 1, t.addFolder.folderStep),
+                            const SizedBox(height: 10),
+                            _pathChip(context),
+                            const SizedBox(height: 10),
+                            _nameField(context),
+                            const SizedBox(height: 22),
+                            _stepTitle(context, 2, t.addFolder.devicesStep),
+                            Text(t.addFolder.accessRequiredHint)
+                                .size(13)
+                                .color(context.colors.onSurfaceVariant)
+                                .padding(left: 6, top: 6, bottom: 10),
+                            _accessSection(context, peers),
+                            const SizedBox(height: 14),
+                            _advancedPanel(context),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 14),
+                    M3EButton(
+                      onPressed: _submit,
+                      enabled: _valid && !_busy,
+                      size: .md,
+                      child: Text(t.addFolder.createAndSync),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -171,11 +216,9 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
           Icon(Icons.folder_rounded, color: colors.primary),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(_shortPath(_path))
-                .size(14)
-                .weight(.w600)
-                .maxLines(1)
-                .overflow(.ellipsis),
+            child: Text(
+              _shortPath(_path),
+            ).size(14).weight(.w600).maxLines(1).overflow(.ellipsis),
           ),
           M3EButton(
             onPressed: _busy ? null : _changePath,
@@ -188,15 +231,14 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
     );
   }
 
-  Widget _fields(BuildContext context) {
+  Widget _nameField(BuildContext context) {
     final t = context.t;
-    final id = _id.text.trim();
-    final showTaken =
-        id.isNotEmpty && ref.read(foldersProvider.notifier).idTaken(id);
-    return Column(
-      crossAxisAlignment: .stretch,
-      children: [
-        TextField(
+    return Material(
+      color: context.colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: TextField(
           controller: _name,
           autofocus: true,
           onChanged: _onName,
@@ -205,22 +247,50 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
             hintText: t.addFolder.nameHint,
           ),
         ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _id,
-          onChanged: _onId,
-          decoration: InputDecoration(
-            labelText: t.addFolder.idLabel,
-            hintText: t.addFolder.idHint,
-            errorText: showTaken ? t.addFolder.idTaken : null,
-            suffixIcon: IconButton(
-              tooltip: t.addFolder.idInfo,
-              icon: const Icon(Icons.info_outline_rounded),
-              onPressed: () => _showInfo(context),
+      ),
+    );
+  }
+
+  Widget _advancedPanel(BuildContext context) {
+    final t = context.t;
+    final id = _id.text.trim();
+    final showTaken =
+        id.isNotEmpty && ref.read(foldersProvider.notifier).idTaken(id);
+    return Material(
+      color: context.colors.surfaceContainer,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            onTap: () => setState(() => _advanced = !_advanced),
+            leading: const Icon(Icons.tune_rounded),
+            title: Text(t.addFolder.advanced).weight(.w800),
+            subtitle: Text(t.addFolder.advancedHint),
+            trailing: Icon(
+              _advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded,
             ),
           ),
-        ),
-      ],
+          if (_advanced)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: TextField(
+                controller: _id,
+                onChanged: _onId,
+                decoration: InputDecoration(
+                  labelText: t.addFolder.idLabel,
+                  hintText: t.addFolder.idHint,
+                  errorText: showTaken ? t.addFolder.idTaken : null,
+                  suffixIcon: IconButton(
+                    tooltip: t.addFolder.idInfo,
+                    icon: const Icon(Icons.info_outline_rounded),
+                    onPressed: () => _showInfo(context),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -230,73 +300,91 @@ class _AddFolderScreenState extends ConsumerState<AddFolderScreen> {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        Text(t.addFolder.access)
-            .size(13)
-            .weight(.w800)
-            .letterSpacing(.5)
-            .color(colors.primary)
-            .padding(left: 4),
-        const SizedBox(height: 2),
-        Text(t.addFolder.accessHint)
-            .size(13)
-            .color(colors.onSurfaceVariant)
-            .padding(left: 4, bottom: 10),
         if (peers.isEmpty)
-          Text(t.addFolder.noPeers)
-              .size(14)
-              .color(colors.onSurfaceVariant)
-              .padding(vertical: 8)
+          Text(
+            t.addFolder.noPeers,
+          ).size(14).color(colors.onSurfaceVariant).padding(vertical: 8)
         else
-          for (final peer in peers) _peerTile(context, peer),
+          M3ECardList(
+            itemCount: peers.length,
+            itemBuilder: (context, index) => _peerTile(context, peers[index]),
+            outerRadius: expressiveListOuterRadius,
+            innerRadius: expressiveListInnerRadius,
+            gap: expressiveListGap,
+            color: colors.surfaceContainerHigh,
+            padding: expressiveListPadding,
+            margin: EdgeInsets.zero,
+          ),
       ],
     );
   }
+
+  Widget _stepTitle(BuildContext context, int step, String label) => Row(
+    children: [
+      Container(
+        width: 24,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.colors.primary,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          '$step',
+        ).size(12).weight(.w800).color(context.colors.onPrimary),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        label,
+      ).size(12).weight(.w800).letterSpacing(.3).color(context.colors.primary),
+    ],
+  ).padding(left: 6);
 
   Widget _peerTile(BuildContext context, PairingPayload peer) {
     final t = context.t;
     final colors = context.colors;
     final grant = _grants.putIfAbsent(peer.deviceId, _Grant.new);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(peer.name).size(15).weight(.w600)),
-                  Switch(
-                    value: grant.granted,
-                    onChanged: (v) => setState(() => grant.granted = v),
-                  ),
-                ],
-              ),
-              if (grant.granted) ...[
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(t.addFolder.send).size(13).weight(.w500),
-                  value: grant.canSend,
-                  onChanged: (v) => setState(() => grant.canSend = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(t.addFolder.receive).size(13).weight(.w500),
-                  value: grant.canReceive,
-                  onChanged: (v) => setState(() => grant.canReceive = v),
-                ),
-              ],
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        Row(
+          children: [
+            ExpressiveIconContainer(
+              icon: Icons.devices_rounded,
+              color: grant.granted
+                  ? colors.primaryContainer
+                  : colors.surfaceContainerHighest,
+              foregroundColor: grant.granted
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
+              size: 44,
+              radius: 14,
+            ).padding(right: 14),
+            Expanded(child: Text(peer.name).size(15).weight(.w700)),
+            Switch(
+              value: grant.granted,
+              onChanged: (v) => setState(() => grant.granted = v),
+            ),
+          ],
         ),
-      ),
+        if (grant.granted) ...[
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(t.addFolder.send).size(13).weight(.w500),
+            value: grant.canSend,
+            onChanged: (v) => setState(() => grant.canSend = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(t.addFolder.receive).size(13).weight(.w500),
+            value: grant.canReceive,
+            onChanged: (v) => setState(() => grant.canReceive = v),
+          ),
+        ],
+      ],
     );
   }
 

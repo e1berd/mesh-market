@@ -63,7 +63,7 @@ class _Translations$nav$ru implements Translations$nav$en {
 	@override String get devices => 'Устройства';
 	@override String get folders => 'Папки';
 	@override String get pair => 'Связь';
-	@override String get activity => 'Активность';
+	@override String get activity => 'Журнал';
 	@override String get settings => 'Настройки';
 }
 
@@ -78,7 +78,7 @@ class _Translations$navShort$ru implements Translations$navShort$en {
 	@override String get devices => 'Устр.';
 	@override String get folders => 'Папки';
 	@override String get pair => 'Связь';
-	@override String get activity => 'Статус';
+	@override String get activity => 'Журнал';
 	@override String get settings => 'Настр.';
 }
 
@@ -197,7 +197,9 @@ class _Translations$folders$ru implements Translations$folders$en {
 		many: '${n} конфликтов',
 		other: '${n} конфликта',
 	);
-	@override String get conflictsTitle => 'Разрешение конфликтов';
+	@override String get conflictsTitle => 'Выбрать версию';
+	@override String get conflictSummary => 'Файл изменён в двух местах';
+	@override String get conflictSafeHint => 'Ничего не перезаписано — обе версии сохранены, пока вы не выберете.';
 	@override String get resolveAuto => 'Решить автоматически';
 	@override String get resolveAutoHint => 'Оставляет более свежую версию каждого файла';
 	@override String get conflictCurrent => 'Текущий';
@@ -285,6 +287,7 @@ class _Translations$activity$ru implements Translations$activity$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get today => 'СЕГОДНЯ';
 	@override String syncedToday({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}';
 	@override String get upToDate => 'Все устройства актуальны';
 	@override String get remove => 'Удалить запись';
@@ -424,6 +427,12 @@ class _Translations$addFolder$ru implements Translations$addFolder$en {
 
 	// Translations
 	@override String get title => 'Добавить папку';
+	@override String get folderStep => 'КАКАЯ ПАПКА';
+	@override String get devicesStep => 'КТО ЕЁ СИНХРОНИЗИРУЕТ';
+	@override String get accessRequiredHint => 'Без хотя бы одного устройства папка никуда синхронизироваться не будет.';
+	@override String get advanced => 'Расширенные';
+	@override String get advancedHint => 'Folder ID — сгенерирован из названия';
+	@override String get createAndSync => 'Добавить и начать синхронизацию';
 	@override String get change => 'Изменить';
 	@override String get nameLabel => 'Название папки';
 	@override String get nameHint => 'например, Фото';
@@ -456,13 +465,13 @@ extension on TranslationsRu {
 			'nav.devices' => 'Устройства',
 			'nav.folders' => 'Папки',
 			'nav.pair' => 'Связь',
-			'nav.activity' => 'Активность',
+			'nav.activity' => 'Журнал',
 			'nav.settings' => 'Настройки',
 			'navShort.overview' => 'Обзор',
 			'navShort.devices' => 'Устр.',
 			'navShort.folders' => 'Папки',
 			'navShort.pair' => 'Связь',
-			'navShort.activity' => 'Статус',
+			'navShort.activity' => 'Журнал',
 			'navShort.settings' => 'Настр.',
 			'overview.status' => 'Статус',
 			'overview.allSynced' => 'Всё синхронизировано',
@@ -531,7 +540,9 @@ extension on TranslationsRu {
 			'folders.remoteMissing' => 'Нет на удалённом устройстве',
 			'folders.remoteAvailable' => 'Доступна на удалённом',
 			'folders.conflicts' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: '${n} конфликт', few: '${n} конфликта', many: '${n} конфликтов', other: '${n} конфликта', ), 
-			'folders.conflictsTitle' => 'Разрешение конфликтов',
+			'folders.conflictsTitle' => 'Выбрать версию',
+			'folders.conflictSummary' => 'Файл изменён в двух местах',
+			'folders.conflictSafeHint' => 'Ничего не перезаписано — обе версии сохранены, пока вы не выберете.',
 			'folders.resolveAuto' => 'Решить автоматически',
 			'folders.resolveAutoHint' => 'Оставляет более свежую версию каждого файла',
 			'folders.conflictCurrent' => 'Текущий',
@@ -592,6 +603,7 @@ extension on TranslationsRu {
 			'share.reject' => 'Отклонить',
 			'share.accepted' => ({required Object folder}) => 'Папка «${folder}» добавлена',
 			'share.declined' => 'Запрос отклонён',
+			'activity.today' => 'СЕГОДНЯ',
 			'activity.syncedToday' => ({required Object bytes}) => 'Синхронизировано сегодня: ${bytes}',
 			'activity.upToDate' => 'Все устройства актуальны',
 			'activity.remove' => 'Удалить запись',
@@ -695,6 +707,12 @@ extension on TranslationsRu {
 			'iceDialog.cancel' => 'Отмена',
 			'iceDialog.add' => 'Добавить',
 			'addFolder.title' => 'Добавить папку',
+			'addFolder.folderStep' => 'КАКАЯ ПАПКА',
+			'addFolder.devicesStep' => 'КТО ЕЁ СИНХРОНИЗИРУЕТ',
+			'addFolder.accessRequiredHint' => 'Без хотя бы одного устройства папка никуда синхронизироваться не будет.',
+			'addFolder.advanced' => 'Расширенные',
+			'addFolder.advancedHint' => 'Folder ID — сгенерирован из названия',
+			'addFolder.createAndSync' => 'Добавить и начать синхронизацию',
 			'addFolder.change' => 'Изменить',
 			'addFolder.nameLabel' => 'Название папки',
 			'addFolder.nameHint' => 'например, Фото',
