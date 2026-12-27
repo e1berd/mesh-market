@@ -1,0 +1,218 @@
+use agent::inbound::PendingInvite;
+use agent::pairing::PairRequest as AgentPairRequest;
+use agent::registry::{Direction, TransferRecord, TransferStatus};
+use engine::{DeviceInfo, NearbyDevice as EngineNearbyDevice, PairedDeviceInfo};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DeviceKind {
+    Phone,
+    #[default]
+    Computer,
+}
+
+impl DeviceKind {
+    fn from_os(os: &str) -> Self {
+        match os.to_ascii_lowercase().as_str() {
+            "android" | "ios" | "ipados" => Self::Phone,
+            _ => Self::Computer,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Identity {
+    pub id: String,
+    pub name: String,
+    pub kind: DeviceKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub kind: DeviceKind,
+    pub online: bool,
+    pub trusted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NearbyDevice {
+    pub id: String,
+    pub name: String,
+    pub code: String,
+    pub kind: DeviceKind,
+    pub requested: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairRequest {
+    pub device_id: String,
+    pub name: String,
+    pub code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Invite {
+    pub id: String,
+    pub device_id: String,
+    pub sender: String,
+    pub file_count: u32,
+    pub file_names: Vec<String>,
+    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferDirection {
+    Outgoing,
+    Incoming,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferState {
+    Preparing,
+    WaitingForDevice,
+    WaitingForAccept,
+    Transferring,
+    Completed,
+    Declined,
+    Expired,
+    Failed,
+    Cancelled,
+}
+
+impl TransferState {
+    pub fn is_finished(self) -> bool {
+        matches!(
+            self,
+            Self::Completed | Self::Declined | Self::Expired | Self::Failed | Self::Cancelled
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Transfer {
+    pub id: String,
+    pub direction: TransferDirection,
+    pub state: TransferState,
+    pub peer: String,
+    pub file_names: Vec<String>,
+    pub total_bytes: u64,
+    pub done_bytes: u64,
+    pub saved_paths: Vec<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairOutcome {
+    Requested,
+    Paired,
+    Unreachable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Snapshot {
+    pub me: Identity,
+    pub devices: Vec<Device>,
+    pub nearby: Vec<NearbyDevice>,
+    pub pair_requests: Vec<PairRequest>,
+    pub invites: Vec<Invite>,
+    pub transfers: Vec<Transfer>,
+}
+
+impl From<DeviceInfo> for Identity {
+    fn from(info: DeviceInfo) -> Self {
+        Self {
+            kind: DeviceKind::from_os(&info.os),
+            id: info.endpoint_id,
+            name: info.display_name,
+        }
+    }
+}
+
+impl From<PairedDeviceInfo> for Device {
+    fn from(info: PairedDeviceInfo) -> Self {
+        Self {
+            kind: DeviceKind::from_os(&info.os),
+            id: info.endpoint_id,
+            name: info.display_name,
+            online: info.online,
+            trusted: info.trusted,
+        }
+    }
+}
+
+impl NearbyDevice {
+    pub(crate) fn new(device: EngineNearbyDevice, requested: bool) -> Option<Self> {
+        Some(Self {
+            name: device.display_name?,
+            code: agent::devices::id_label(&device.endpoint_id),
+            kind: DeviceKind::from_os(device.os.as_deref().unwrap_or_default()),
+            id: device.endpoint_id,
+            requested,
+        })
+    }
+}
+
+impl From<AgentPairRequest> for PairRequest {
+    fn from(request: AgentPairRequest) -> Self {
+        Self {
+            code: agent::devices::id_label(&request.endpoint_id),
+            device_id: request.endpoint_id,
+            name: request.sender_name,
+        }
+    }
+}
+
+impl From<PendingInvite> for Invite {
+    fn from(invite: PendingInvite) -> Self {
+        Self {
+            id: invite.invite_id,
+            device_id: invite.endpoint_id,
+            sender: invite.sender_name,
+            file_count: invite.file_count,
+            file_names: invite.file_names,
+            total_bytes: invite.total_size,
+        }
+    }
+}
+
+impl From<TransferStatus> for TransferState {
+    fn from(status: TransferStatus) -> Self {
+        match status {
+            TransferStatus::Queued | TransferStatus::Starting => Self::Preparing,
+            TransferStatus::WaitingForDevice => Self::WaitingForDevice,
+            TransferStatus::WaitingForAccept | TransferStatus::WaitingForDownload => {
+                Self::WaitingForAccept
+            }
+            TransferStatus::Transferring => Self::Transferring,
+            TransferStatus::Delivered | TransferStatus::Received => Self::Completed,
+            TransferStatus::Declined => Self::Declined,
+            TransferStatus::Expired => Self::Expired,
+            TransferStatus::Unreachable | TransferStatus::Failed => Self::Failed,
+            TransferStatus::Cancelled => Self::Cancelled,
+        }
+    }
+}
+
+impl From<TransferRecord> for Transfer {
+    fn from(record: TransferRecord) -> Self {
+        Self {
+            id: record.id,
+            direction: match record.direction {
+                Direction::Outbound => TransferDirection::Outgoing,
+                Direction::Inbound => TransferDirection::Incoming,
+            },
+            state: record.status.into(),
+            peer: record.peer.and_then(|peer| peer.name).unwrap_or_default(),
+            file_names: record.file_names,
+            total_bytes: record.total_bytes,
+            done_bytes: record.bytes_done,
+            saved_paths: record
+                .saved_paths
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect(),
+            error: record.error,
+        }
+    }
+}

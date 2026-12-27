@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/ffi", "apps/desktop"]
+exclude = ["third_party", "legacy"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+hopline-core = { path = "crates/core" }
+dashbeam-agent = { path = "third_party/dashbeam/engine/agent" }
+engine = { path = "third_party/dashbeam/engine" }
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[patch.crates-io]
+swarm-discovery = { path = "third_party/dashbeam/engine/vendor/swarm-discovery" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = true

@@ -1,0 +1,81 @@
+version: "3"
+
+vars:
+  MOBILE: apps/mobile
+  JNI_LIBS: apps/mobile/android/app/src/main/jniLibs
+  ANDROID_ABIS: '{{.ANDROID_ABIS | default "arm64-v8a x86_64"}}'
+  ANDROID_API: 26
+
+env:
+  ANDROID_NDK_HOME:
+    sh: echo "${ANDROID_NDK_HOME:-$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/ndk/* 2>/dev/null | sort -V | tail -1)}"
+
+tasks:
+  default:
+    desc: Show the available tasks
+    cmds: [task --list]
+    silent: true
+
+  setup:
+    desc: Fetch the engine, build tools and packages
+    cmds:
+      - git submodule update --init third_party/dashbeam
+      - cargo install --locked cargo-ndk
+      - cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
+      - task: mobile:get
+
+  desktop:
+    desc: Run the desktop app
+    cmds: [cargo run -p hopline-desktop]
+
+  bridge:
+    desc: Regenerate the Dart bindings of crates/ffi
+    cmds: [flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml]
+
+  mobile:get:
+    dir: "{{.MOBILE}}"
+    cmds: [flutter pub get]
+
+  mobile:core:
+    desc: Build the Rust core for Android (PROFILE=release, ANDROID_ABIS="arm64-v8a")
+    vars:
+      PROFILE: '{{.PROFILE | default "dev"}}'
+    cmds:
+      - cargo ndk {{range splitList " " .ANDROID_ABIS}}-t {{.}} {{end}}-P {{.ANDROID_API}} -o {{.JNI_LIBS}} build -p hopline-ffi --profile {{.PROFILE}}
+      - find {{.JNI_LIBS}} -name '*.so' ! -name libhopline_ffi.so -delete
+
+  mobile:
+    desc: Run the mobile app on a connected device
+    deps: [mobile:core]
+    dir: "{{.MOBILE}}"
+    cmds: [flutter run]
+
+  mobile:apk:
+    desc: Build a release APK for arm64
+    dir: "{{.MOBILE}}"
+    cmds:
+      - task: mobile:core
+        vars: { PROFILE: release, ANDROID_ABIS: arm64-v8a }
+      - flutter build apk --release --target-platform android-arm64
+
+  format:
+    desc: Format all code
+    cmds:
+      - cargo fmt -p hopline-core -p hopline-ffi -p hopline-desktop
+      - dart format {{.MOBILE}}/lib/app {{.MOBILE}}/lib/node {{.MOBILE}}/lib/ui {{.MOBILE}}/lib/main.dart {{.MOBILE}}/test
+
+  check:
+    desc: Run every check
+    deps: [check:rust, check:mobile]
+
+  check:rust:
+    cmds:
+      - cargo fmt --check -p hopline-core -p hopline-ffi -p hopline-desktop
+      - cargo clippy --no-deps -p hopline-core -p hopline-ffi -p hopline-desktop --all-targets -- -D warnings
+      - cargo test -p hopline-core -p hopline-desktop
+
+  check:mobile:
+    dir: "{{.MOBILE}}"
+    cmds:
+      - dart analyze
+      - flutter test

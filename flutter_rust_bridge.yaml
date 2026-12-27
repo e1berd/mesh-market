@@ -1,0 +1,4 @@
+rust_input: crate::api
+rust_root: crates/ffi
+dart_output: apps/mobile/lib/bridge
+type_64bit_int: true

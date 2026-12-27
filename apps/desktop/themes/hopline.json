@@ -1,0 +1,61 @@
+{
+  "name": "Hopline",
+  "themes": [
+    {
+      "name": "Hopline Dark",
+      "mode": "dark",
+      "radius": 14,
+      "radius.lg": 24,
+      "shadow": false,
+      "colors": {
+        "background": "#0D1114",
+        "foreground": "#E1E6EA",
+        "border": "#2A3036",
+        "accent.background": "#364954",
+        "accent.foreground": "#CFE6F5",
+        "danger.background": "#FFB4AB",
+        "danger.foreground": "#690005",
+        "muted.background": "#1D2226",
+        "muted.foreground": "#A9B4BC",
+        "primary.background": "#8ECDF8",
+        "primary.foreground": "#00344E",
+        "secondary.background": "#262B30",
+        "secondary.foreground": "#DCE4EA",
+        "sidebar.background": "#0D1114",
+        "sidebar.border": "#2A3036",
+        "title_bar.background": "#0D1114",
+        "title_bar.border": "#0D1114",
+        "popover.background": "#1D2226",
+        "popover.foreground": "#E1E6EA"
+      }
+    },
+    {
+      "name": "Hopline Light",
+      "mode": "light",
+      "radius": 14,
+      "radius.lg": 24,
+      "shadow": false,
+      "colors": {
+        "background": "#F7FAFD",
+        "foreground": "#181C1F",
+        "border": "#D5DCE2",
+        "accent.background": "#C5E3F6",
+        "accent.foreground": "#0B3A53",
+        "danger.background": "#BA1A1A",
+        "danger.foreground": "#FFFFFF",
+        "muted.background": "#EBF0F4",
+        "muted.foreground": "#56616A",
+        "primary.background": "#006492",
+        "primary.foreground": "#FFFFFF",
+        "secondary.background": "#E2E9EF",
+        "secondary.foreground": "#22292E",
+        "sidebar.background": "#F7FAFD",
+        "sidebar.border": "#D5DCE2",
+        "title_bar.background": "#F7FAFD",
+        "title_bar.border": "#F7FAFD",
+        "popover.background": "#FFFFFF",
+        "popover.foreground": "#181C1F"
+      }
+    }
+  ]
+}

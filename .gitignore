@@ -45,3 +45,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/build/
+
+/target/
+/apps/mobile/android/app/src/main/jniLibs/
+/apps/mobile/.shots/
+.task/

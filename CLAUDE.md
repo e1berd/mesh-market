@@ -1,36 +1,33 @@
-# mesh-market
+# Hopline (repository: mesh-market)
 
-Serverless peer-to-peer file synchronizer — a Syncthing alternative. Files sync directly
-between a user's own devices with **no server of ours anywhere**, including for discovery.
+Peer-to-peer file transfer between a user's own devices, built on the DashBeam engine (iroh).
+Folder sync and streaming come later. `Hopline` is a working name. Clipboard sync is out of scope.
 
-## Platforms
-android, ios, linux, macos, windows. **Web is intentionally dropped** (browsers cannot do
-UDP/DHT or true background work).
+## Layout
+- `crates/core` shared Rust core: `Hopline` node API and `Snapshot` state.
+- `crates/ffi` flutter_rust_bridge layer. `apps/mobile/lib/bridge` is generated: run `task bridge`.
+- `apps/desktop` GPUI app (gpui-kit). `apps/mobile` Flutter app (android, ios).
+- `third_party/dashbeam` engine submodule, AGPL-3.0. Do not edit it in place.
+- `legacy` the old Mesh Market app, reference only.
 
-## Stack
-- Flutter + `m3e_core` + `declar_ui`.
-- Transport: WebRTC data channels (`flutter_webrtc`).
-- Discovery: `multicast_dns` (LAN), `bittorrent_dht` (WAN), QR pairing (`mobile_scanner` / `qr_flutter`).
-- Crypto: `cryptography` (Ed25519, X25519, XChaCha20-Poly1305).
-- Storage/index: `dart:io` + `sembast`. State: `flutter_riverpod`.
-- Background: `flutter_background_service`, `workmanager`, `nativeapi`.
+Use `task` for everything (`task --list`); run `task check` before finishing.
+
+## Architecture
+The engine owns identity, pairing and transfers. The core turns its events into one immutable
+`Snapshot` published through a `watch` channel; both apps render the snapshot and call node
+methods. No app logic is duplicated in the UIs.
+
+There is no server of ours. The public iroh relay and DNS are replaceable; relayed traffic is
+end-to-end encrypted. If a backend is ever needed: podman, `compose.yml`, `Containerfile`.
 
 ## Cardinal rule
 **Material 3 Expressive, latest spec, everywhere.** Every screen, component, motion, shape,
-and color follows M3 Expressive. Use `m3e_core` components and M3 `ColorScheme` roles
+and color follows M3 Expressive. Use `material_ui` components and M3 `ColorScheme` roles
 (`context.colors.*`) — never hard-coded colors.
 
 It must read as *visibly Expressive*, not plain Material 3: expressive shapes (large/varied
 corner radii ~28px, stadium buttons), bold and large emphasized type, spring motion via
-`m3e_core`, and generous use of container color roles. Plain M3 defaults are not enough.
-
-## UI conventions
-- **Side-rail layout (width ≥ 720):** `NavigationRail` + a `VerticalDivider` must span the
-  **full window height**. Do not put a full-width `AppBar` above them — the screen title
-  lives *inside* the content pane (right of the divider). Otherwise the divider stops below
-  the bar, which is wrong.
-- **Compact layout (width < 720):** top `AppBar` + bottom `NavigationBar` is correct.
-- Theme tokens (shapes, type, nav indicators) live in `lib/ui/theme.dart` via `pointTheme`.
+`motor`, and generous use of container color roles. Plain M3 defaults are not enough.
 
 ## Coding rules
 - **No explanatory comments.** Code must be self-documenting through naming and structure.
@@ -41,44 +38,16 @@ corner radii ~28px, stadium buttons), bold and large emphasized type, spring mot
   instead of the fully-qualified form.
 - **No C/C++ — ever.** This is the one hard rule for native code. Any other language or
   technology (Dart, Rust, Zig, etc.) is acceptable when it measurably improves performance;
-  prefer Dart by default and reach for an FFI module only behind a profiled hotspot.
+  shared logic lives in the Rust core, UI code in Dart or GPUI.
 
-## Architecture (no server, ever)
-WebRTC needs a rendezvous; we replace the central signaling server with three serverless paths:
-1. **LAN** — mDNS multicast, connect with host candidates. Zero infrastructure.
-2. **WAN** — BitTorrent Mainline DHT discovery under an infohash derived from the folder
-   swarm secret; SDP/ICE exchanged over the discovered transport, then a hole-punched DTLS
-   data channel.
-3. **Pairing / fallback** — QR exchange of device identity + swarm secret.
+## Flutter gotchas
+- Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`: they are
+  different types and the legacy one does not see our theme.
+- Expressive components are opt-in through `StyleVariant.material3Expressive` in `lib/app/theme.dart`.
+- Motion uses `motor` 2 through `lib/ui/widgets/springs.dart`, which honours reduced motion.
+- `flutter analyze` crashes when the project path has non-ASCII characters; use `dart analyze`.
 
-DHT bootstrap routers and optional STUN are public, dataless, replaceable, and **disableable**
-(disabled ⇒ LAN + manual QR only). File bytes never touch any third party.
-
-## Security
-- Transit: WebRTC DTLS 1.3.
-- E2E: every block sealed with XChaCha20-Poly1305 under the per-folder key before sending.
-- At rest: blocks stored encrypted on disk.
-- Identity: Ed25519 device keys; only explicitly paired Device IDs connect.
-- **STUN/TURN endpoints are user-configurable in Settings**, with a disable option.
-
-## Package gotchas
-- `declar_ui` re-exports `package:flutter/material.dart` but **hides** the widgets it wraps
-  (`Text`, `Column`, `Row`, `Container`, `SizedBox`, `Scaffold`, `MaterialApp`, `Card`,
-  `ListView`, `Stack`, `Icon`, `Image`, `TextField`, `Wrap`, `SafeArea`, `CustomScrollView`).
-  In UI files import **`declar_ui` only** (plus `m3e_core`, riverpod, local files) — do **not**
-  also import `flutter/material`, or those names become ambiguous.
-- declar wrappers are chainable: `Scaffold().body(x).appBar(y)`, `MaterialApp().theme(t).home(h)`,
-  `Column(children: [...]).spacing(8)`, `Text('x').size(16).weight(.bold)`, plus widget
-  extensions `.padding(...)`, `.onTap(...)`, `.expanded()`, `.center()`.
-- Context extensions: `context.colors`, `context.theme`, `context.textTheme`, `context.width`,
-  `context.push(widget)`, `context.showSnackBar(...)`.
-- m3e_core public widgets: `M3EButton` (`.icon` factory), `M3ECard`, `M3ECardList`,
-  `M3ECardColumn`, `M3EDismissibleCardList`, `M3EExpandableItem`, `M3EShape`,
-  `M3EToggleButton(Group)`, `M3ESplitButton`. Enums: `M3EButtonStyle`, `M3EButtonSize`,
-  `M3EButtonShape`.
-- Need a material `TextField` (declar hides it)? Build that piece in a file that imports
-  `package:flutter/material.dart` only, with no declar import.
-
-## Layout
-`lib/core` models/config/identity · `lib/crypto` · `lib/storage` · `lib/sync` ·
-`lib/transport` · `lib/platform` · `lib/state` providers · `lib/ui` screens & widgets.
+## Sync rules (when it is built)
+Known failures of the old engine that must not return: a missing folder read as mass deletion,
+remote deletes applied over concurrent edits, conflicts that leave the original path diverged,
+and whole files held in memory.

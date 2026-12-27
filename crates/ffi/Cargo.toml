@@ -1,0 +1,21 @@
+[package]
+name = "hopline-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
+
+[dependencies]
+hopline-core.workspace = true
+anyhow.workspace = true
+flutter_rust_bridge = "=2.13.0"
+
+[target.'cfg(target_os = "android")'.dependencies]
+iroh = "1.7"
+jni = "0.22"
