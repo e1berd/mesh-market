@@ -1,10 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-const _brandSeed = Color(0xFF00629A);
-
-ColorScheme brandScheme(Brightness brightness) =>
-    .fromSeed(seedColor: _brandSeed, brightness: brightness);
-
 ThemeData hoplineTheme(ColorScheme colors) {
   const variant = StyleVariant.material3Expressive;
   return ThemeData(

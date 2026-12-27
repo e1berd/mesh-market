@@ -6,7 +6,7 @@ use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::{ActiveTheme, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, FontWeight, SharedString, Window, div};
-use hopline_core::{Invite, PairRequest};
+use hopline_core::{Invite, PairRequest, TransferDirection};
 
 use super::Shell;
 use super::button::spring_button;
@@ -95,11 +95,7 @@ impl Shell {
         }
     }
 
-    pub(super) fn banner_list(
-        &self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<impl IntoElement + use<>> {
+    pub(super) fn banner_list(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<Div> {
         if self.banners.is_empty() {
             return None;
         }
@@ -185,7 +181,12 @@ impl Shell {
 
     fn answer(&mut self, content: &Content, accept: bool, cx: &mut Context<Self>) {
         match content {
-            Content::Invite(invite) => self.answer_invite(invite.id.clone(), accept, cx),
+            Content::Invite(invite) => {
+                self.answer_invite(invite.id.clone(), accept, cx);
+                if accept {
+                    self.show_tab(TransferDirection::Incoming, cx);
+                }
+            }
             Content::PairRequest(request) if accept => self.pair(request.device_id.clone(), cx),
             Content::PairRequest(request) => self.decline_pairing(request.device_id.clone(), cx),
         }

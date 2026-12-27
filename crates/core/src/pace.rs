@@ -79,6 +79,7 @@ mod tests {
             state,
             peer_id: None,
             peer: String::new(),
+            is_by_code: false,
             is_text: false,
             text: None,
             file_names: Vec::new(),

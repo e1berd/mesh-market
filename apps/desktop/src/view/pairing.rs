@@ -3,26 +3,22 @@ use gpui_kit::component::dialog::{Dialog, DialogEntrance};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{ActiveTheme, WindowExt, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    App, Bounds, ClipboardItem, Context, Div, Entity, FontWeight, SharedString, Subscription,
-    Window, black, canvas, div, fill, point, size, white,
-};
+use gpui_kit::{App, Context, Div, Entity, FontWeight, SharedString, Subscription, Window, div};
 use hopline_core::{NearbyDevice, PairOutcome};
-use qrcode::{Color, QrCode};
 
 use super::button::spring_button;
+use super::code_card::CodeCard;
 use super::{Shell, parts};
 use crate::motion;
 use crate::scale::{around_text, text, ui};
 use crate::session::{Notice, Session};
 
-const QR_SIDE: f32 = 196.;
+const CODE_SIDE: f32 = 272.;
 const CONTENT_TRAVEL: f32 = 24.;
 
 struct PairingPanel {
     session: Entity<Session>,
     code_input: Entity<InputState>,
-    is_copied: bool,
     _subscriptions: [Subscription; 2],
 }
 
@@ -39,7 +35,7 @@ impl Shell {
         let panel = cx.new(|cx| PairingPanel::new(session, window, cx));
         window.open_dialog(cx, move |dialog, window, cx| {
             let content = rising("pairing-panel", window, cx).child(panel.clone());
-            surface(dialog, "Новое устройство", 560., window, cx).child(content)
+            surface(dialog, "Новое устройство", 640., window, cx).child(content)
         });
     }
 
@@ -115,7 +111,6 @@ impl PairingPanel {
         Self {
             session,
             code_input,
-            is_copied: false,
             _subscriptions: subscriptions,
         }
     }
@@ -136,31 +131,18 @@ impl PairingPanel {
         });
         window.close_dialog(cx);
     }
-
-    fn copy(&mut self, cx: &mut Context<Self>) {
-        if let Some(code) = self.session.read(cx).pairing_code.clone() {
-            cx.write_to_clipboard(ClipboardItem::new_string(code));
-            self.is_copied = true;
-            cx.notify();
-        }
-    }
 }
 
 impl Render for PairingPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let code = self.session.read(cx).pairing_code.clone();
-        let copy_label = if self.is_copied {
-            "Код скопирован"
-        } else {
-            "Скопировать мой код"
-        };
         v_flex()
             .gap_5()
             .child(
                 h_flex()
                     .gap_6()
                     .items_start()
-                    .child(qr_plate(code.as_deref(), cx))
+                    .child(CodeCard::new("pairing-code-card", code, CODE_SIDE))
                     .child(
                         v_flex()
                             .flex_1()
@@ -186,13 +168,6 @@ impl Render for PairingPanel {
                     .flex_wrap()
                     .justify_end()
                     .gap_2()
-                    .child(spring_button("copy-code", 40., |button| {
-                        button
-                            .secondary()
-                            .px_4()
-                            .label(copy_label)
-                            .on_click(cx.listener(|this, _, _, cx| this.copy(cx)))
-                    }))
                     .child(spring_button("join", 40., |button| {
                         button
                             .primary()
@@ -239,35 +214,4 @@ fn code_plate(code: impl Into<SharedString>, cx: &App) -> Div {
         .bg(cx.theme().accent)
         .text_color(cx.theme().accent_foreground)
         .text_center()
-}
-
-fn qr_plate(code: Option<&str>, cx: &App) -> Div {
-    div()
-        .size(ui(QR_SIDE, cx))
-        .flex_shrink_0()
-        .p(ui(14., cx))
-        .rounded(ui(16., cx))
-        .bg(white())
-        .children(code.and_then(qr_code))
-}
-
-fn qr_code(text: &str) -> Option<impl IntoElement + use<>> {
-    let code = QrCode::new(text).ok()?;
-    let width = code.width();
-    let modules = code.to_colors();
-    Some(
-        canvas(
-            |_, _, _| {},
-            move |bounds, _, window, _| {
-                let side = bounds.size.width / width as f32;
-                let dark = (modules.iter().enumerate()).filter(|(_, color)| **color == Color::Dark);
-                for (index, _) in dark {
-                    let (row, column) = (index / width, index % width);
-                    let origin = bounds.origin + point(side * column as f32, side * row as f32);
-                    window.paint_quad(fill(Bounds::new(origin, size(side, side)), black()));
-                }
-            },
-        )
-        .size_full(),
-    )
 }

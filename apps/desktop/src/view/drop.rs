@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, DragMoveEvent, ExternalPaths, Stateful, Window, div};
 use hopline_core::Device;
 
-use super::{Shell, parts};
+use super::{Page, Shell, parts};
 use crate::motion;
 use crate::scale::{text, ui};
 use crate::session::Notice;
@@ -56,6 +56,10 @@ impl Shell {
     ) {
         self.is_dragging = false;
         self.drop_target = None;
+        if target.is_none() && self.page == Page::Broadcast {
+            self.broadcast(files.paths().to_vec(), cx);
+            return;
+        }
         match target {
             Some(device_id) => {
                 self.send(device_id.clone(), files.paths().to_vec(), cx);
@@ -69,6 +73,9 @@ impl Shell {
     }
 
     fn default_drop_target(&self, cx: &Context<Self>) -> Option<String> {
+        if self.page == Page::Broadcast {
+            return None;
+        }
         let devices = &self.session.read(cx).snapshot.devices;
         match devices.as_slice() {
             [only] => Some(only.id.clone()),
@@ -108,6 +115,10 @@ impl Shell {
             Some(device) => (
                 format!("Отправить на {}", device.name),
                 "Для другого устройства наведите файлы на его строку слева",
+            ),
+            None if self.page == Page::Broadcast => (
+                "Раздать всем".into(),
+                "Файлы скачает любой, у кого есть код",
             ),
             None => (
                 "Выберите устройство".into(),

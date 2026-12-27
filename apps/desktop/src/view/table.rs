@@ -12,6 +12,7 @@ use hopline_core::{Transfer, TransferDirection, TransferState};
 
 use super::density::Density;
 use super::parts::{self, stable_key};
+use super::tint::Tint;
 use super::wave::WavyProgress;
 use super::{Shell, search};
 use crate::scale::{around_text, text, ui};
@@ -19,6 +20,8 @@ use crate::{format, motion};
 
 const ROW_HEIGHT: f32 = 44.;
 const ENTER_TRAVEL: f32 = 18.;
+const LIST_TRAVEL: f32 = 48.;
+const SETTLED: f32 = 0.98;
 const SIZE_WIDTH: f32 = 84.;
 const ACTION_WIDTH: f32 = 44.;
 const DEVICE_FRACTION: f32 = 0.22;
@@ -26,9 +29,30 @@ const UNMEASURED_ROWS: usize = 24;
 const OVERSCAN_ROWS: usize = 3;
 
 impl Shell {
-    pub(super) fn transfer_table(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn transfer_table(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let (id, travel) = match self.tab {
+            TransferDirection::Outgoing => ("outgoing-list", -LIST_TRAVEL),
+            TransferDirection::Incoming => ("incoming-list", LIST_TRAVEL),
+        };
+        let slid = motion::presence(id, true, motion::SPATIAL, window, cx);
+        v_flex()
+            .relative()
+            .left(ui(travel * (1. - slid), cx))
+            .opacity(slid.clamp(0., 1.))
+            .flex_1()
+            .min_h_0()
+            .child(self.table_content(slid < SETTLED, window, cx))
+    }
+
+    fn table_content(
+        &self,
+        is_sliding: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let transfers = self.visible_transfers(cx);
-        if transfers.is_empty() {
+        let broadcast = self.listed_broadcast(cx);
+        if transfers.is_empty() && broadcast.is_none() {
             return self.empty_table(cx);
         }
         let row_height = around_text(ROW_HEIGHT, cx);
@@ -37,7 +61,9 @@ impl Shell {
         let rows: Vec<_> = transfers[shown]
             .iter()
             .enumerate()
-            .map(|(offset, transfer)| self.transfer_row(first + offset, transfer, window, cx))
+            .map(|(offset, transfer)| {
+                self.transfer_row(first + offset, transfer, is_sliding, window, cx)
+            })
             .collect();
         v_flex()
             .id("transfers")
@@ -45,7 +71,8 @@ impl Shell {
             .aria_label("Передачи")
             .flex_1()
             .min_h_0()
-            .child(table_header(self.density, cx))
+            .child(table_header(self.tab, self.density, cx))
+            .children(broadcast.map(|broadcast| self.broadcast_row(&broadcast, cx)))
             .child(
                 div()
                     .id("transfer-rows")
@@ -64,19 +91,21 @@ impl Shell {
             .into_any_element()
     }
 
-    pub(super) fn listed_transfers<'a>(
+    pub(super) fn transfers_in<'a>(
         &'a self,
+        tab: TransferDirection,
         cx: &'a Context<Self>,
     ) -> impl Iterator<Item = &'a Transfer> {
         let transfers = &self.session.read(cx).snapshot.transfers;
         transfers
             .iter()
+            .filter(move |transfer| transfer.direction == tab)
             .filter(|transfer| self.selected.is_none() || transfer.peer_id == self.selected)
     }
 
     fn visible_transfers(&self, cx: &Context<Self>) -> Vec<Transfer> {
         let query = self.search_query(cx);
-        self.listed_transfers(cx)
+        self.transfers_in(self.tab, cx)
             .filter(|transfer| search::matches(transfer, &query))
             .cloned()
             .collect()
@@ -100,6 +129,7 @@ impl Shell {
         &self,
         index: usize,
         transfer: &Transfer,
+        is_sliding: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
@@ -108,15 +138,13 @@ impl Shell {
         let spring = motion::in_pixels(motion::SPATIAL);
         let top = motion::follow(("row-top", key), slot, spring, window, cx);
         let entered = motion::presence(("row-enter", key), true, motion::SPATIAL, window, cx);
+        let entered = if is_sliding { 1. } else { entered };
         let hover = cx.theme().list_hover;
         let opened = transfer.id.clone();
         let name = search::title(transfer, &self.search_query(cx));
-        let (direction, direction_label) = match transfer.direction {
-            TransferDirection::Outgoing => (IconName::ArrowUp, "Отправка"),
-            TransferDirection::Incoming => (IconName::ArrowDown, "Получение"),
-        };
+        let peer = format::peer(transfer);
         table_row(("transfer", key), cx)
-            .aria_label(format!("{name}, {direction_label}, {}", transfer.peer))
+            .aria_label(format!("{name}, {peer}"))
             .absolute()
             .top(px(top) + ui(ENTER_TRAVEL * (1. - entered), cx))
             .opacity(entered.clamp(0., 1.))
@@ -142,12 +170,7 @@ impl Shell {
                     ),
             )
             .when(self.density.shows_device(), |row| {
-                row.child(
-                    device_cell()
-                        .gap(ui(6., cx))
-                        .child(cell_icon(direction, cx))
-                        .child(div().min_w_0().truncate().child(transfer.peer.clone())),
-                )
+                row.child(device_cell().child(div().min_w_0().truncate().child(peer)))
             })
             .when(self.density.shows_size(), |row| {
                 row.child(size_cell(cx).child(format::bytes(transfer.total_bytes)))
@@ -184,6 +207,7 @@ impl Shell {
                     .child(WavyProgress::new(
                         ("progress", key),
                         format::progress(transfer),
+                        Tint::of(transfer.direction, cx),
                     ))
             })
             .when_some(error, |cell, error| {
@@ -192,14 +216,18 @@ impl Shell {
     }
 }
 
-fn table_header(density: Density, cx: &Context<Shell>) -> Stateful<Div> {
+fn table_header(tab: TransferDirection, density: Density, cx: &Context<Shell>) -> Stateful<Div> {
+    let device = match tab {
+        TransferDirection::Outgoing => "Кому",
+        TransferDirection::Incoming => "От кого",
+    };
     table_row("transfer-header", cx)
         .h(around_text(34., cx))
         .border_b_1()
         .border_color(cx.theme().border)
         .child(name_cell().child(parts::label("Имя", cx)))
         .when(density.shows_device(), |row| {
-            row.child(device_cell().child(parts::label("Устройство", cx)))
+            row.child(device_cell().child(parts::label(device, cx)))
         })
         .when(density.shows_size(), |row| {
             row.child(size_cell(cx).child(parts::label("Размер", cx)))
@@ -214,7 +242,7 @@ fn table_header(density: Density, cx: &Context<Shell>) -> Stateful<Div> {
         .child(action_cell(cx))
 }
 
-fn table_row(id: impl Into<gpui_kit::ElementId>, cx: &Context<Shell>) -> Stateful<Div> {
+pub(super) fn table_row(id: impl Into<gpui_kit::ElementId>, cx: &Context<Shell>) -> Stateful<Div> {
     h_flex()
         .id(id)
         .role(Role::Row)
@@ -225,15 +253,15 @@ fn table_row(id: impl Into<gpui_kit::ElementId>, cx: &Context<Shell>) -> Statefu
         .pr_3()
 }
 
-fn name_cell() -> Div {
+pub(super) fn name_cell() -> Div {
     h_flex().flex_1().min_w_0().pr_2()
 }
 
-fn device_cell() -> Div {
+pub(super) fn device_cell() -> Div {
     h_flex().flex_shrink_0().w(relative(DEVICE_FRACTION)).pr_2()
 }
 
-fn size_cell(cx: &Context<Shell>) -> Div {
+pub(super) fn size_cell(cx: &Context<Shell>) -> Div {
     h_flex()
         .flex_shrink_0()
         .w(around_text(SIZE_WIDTH, cx))
@@ -241,14 +269,14 @@ fn size_cell(cx: &Context<Shell>) -> Div {
         .whitespace_nowrap()
 }
 
-fn action_cell(cx: &Context<Shell>) -> Div {
+pub(super) fn action_cell(cx: &Context<Shell>) -> Div {
     h_flex()
         .flex_shrink_0()
         .w(ui(ACTION_WIDTH, cx))
         .justify_end()
 }
 
-fn cell_icon(icon: IconName, cx: &Context<Shell>) -> Icon {
+pub(super) fn cell_icon(icon: IconName, cx: &Context<Shell>) -> Icon {
     Icon::new(icon)
         .size(ui(17., cx))
         .text_color(cx.theme().muted_foreground)

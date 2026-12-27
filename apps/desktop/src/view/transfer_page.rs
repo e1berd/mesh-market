@@ -3,11 +3,12 @@ use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::{ActiveTheme, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, FontWeight, KeyDownEvent, Window, div, relative};
-use hopline_core::{DeviceKind, Transfer, TransferState};
+use hopline_core::{Transfer, TransferState};
 
 use super::button::{SpringButton, spring_button};
 use super::hero::TransferHero;
 use super::parts::{self, stable_key};
+use super::tint::Tint;
 use super::{PANE_CORNER, Shell, transfer_files};
 use crate::scale::{around_text, text, ui};
 use crate::{format, motion};
@@ -49,8 +50,9 @@ impl Shell {
         let target = f32::from(u8::from(is_done));
         let wash = motion::follow(("page-wash", key), target, motion::EFFECTS, window, cx);
         let entered = motion::presence(("page-enter", key), true, motion::SPATIAL, window, cx);
+        let tint = Tint::of(transfer.direction, cx);
         let ink = if is_done {
-            cx.theme().accent_foreground
+            tint.on_container
         } else {
             cx.theme().foreground
         };
@@ -68,7 +70,7 @@ impl Shell {
             .overflow_y_scroll()
             .rounded(ui(PANE_CORNER, cx))
             .p_3()
-            .bg(motion::mix(cx.theme().background, cx.theme().accent, wash))
+            .bg(motion::mix(cx.theme().background, tint.container, wash))
             .text_color(ink)
             .child(h_flex().flex_shrink_0().child(back_button(cx)))
             .child(
@@ -110,7 +112,7 @@ impl Shell {
         );
         let summary = format::summary(transfer);
         let supporting = if transfer.state == TransferState::Completed {
-            cx.theme().accent_foreground
+            Tint::of(transfer.direction, cx).on_container
         } else {
             cx.theme().muted_foreground
         };
@@ -130,11 +132,8 @@ impl Shell {
                             .text_color(supporting)
                             .text_size(text(16.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child(
-                                Icon::new(parts::device_icon(self.peer_kind(transfer, cx)))
-                                    .size(ui(18., cx)),
-                            )
-                            .child(div().min_w_0().truncate().child(transfer.peer.clone())),
+                            .child(Icon::new(self.peer_icon(transfer, cx)).size(ui(18., cx)))
+                            .child(div().min_w_0().truncate().child(format::peer(transfer))),
                     ),
             )
             .child(
@@ -164,13 +163,14 @@ impl Shell {
             )
     }
 
-    fn peer_kind(&self, transfer: &Transfer, cx: &Context<Self>) -> DeviceKind {
+    fn peer_icon(&self, transfer: &Transfer, cx: &Context<Self>) -> IconName {
+        if transfer.is_by_code {
+            return IconName::Cast;
+        }
         let devices = &self.session.read(cx).snapshot.devices;
-        devices
-            .iter()
-            .find(|device| Some(&device.id) == transfer.peer_id.as_ref())
-            .map(|device| device.kind)
-            .unwrap_or_default()
+        let mut devices = devices.iter();
+        let peer = devices.find(|device| Some(&device.id) == transfer.peer_id.as_ref());
+        parts::device_icon(peer.map(|device| device.kind).unwrap_or_default())
     }
 }
 

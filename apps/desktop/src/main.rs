@@ -1,6 +1,7 @@
 mod assets;
 mod format;
 mod motion;
+mod palette;
 mod scale;
 mod session;
 mod settings;

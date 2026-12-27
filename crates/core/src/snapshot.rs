@@ -6,13 +6,14 @@ use agent::AgentService;
 use tokio::sync::watch;
 use tokio::time::{MissedTickBehavior, interval};
 
+use crate::broadcast::Broadcaster;
 use crate::model::{Device, Identity, NearbyDevice, PairRequest, Snapshot, Transfer};
 use crate::pace::Pace;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
-pub(crate) async fn capture(service: &AgentService) -> Snapshot {
+pub(crate) async fn capture(service: &AgentService, broadcaster: &Broadcaster) -> Snapshot {
     let devices = service.list_devices().unwrap_or_else(|error| {
         tracing::warn!(%error, "paired devices are unavailable");
         Vec::new()
@@ -62,6 +63,7 @@ pub(crate) async fn capture(service: &AgentService) -> Snapshot {
             .map(Into::into)
             .collect(),
         transfers: newest_first(service),
+        broadcast: broadcaster.state(),
         me,
     }
 }
@@ -87,7 +89,11 @@ fn newest_first(service: &AgentService) -> Vec<Transfer> {
         .collect()
 }
 
-pub(crate) async fn publish(service: Weak<AgentService>, sender: Arc<watch::Sender<Snapshot>>) {
+pub(crate) async fn publish(
+    service: Weak<AgentService>,
+    broadcaster: Arc<Broadcaster>,
+    sender: Arc<watch::Sender<Snapshot>>,
+) {
     let Some(mut activity) = service.upgrade().map(|it| it.registry().subscribe()) else {
         return;
     };
@@ -108,7 +114,7 @@ pub(crate) async fn publish(service: Weak<AgentService>, sender: Arc<watch::Send
         let Some(service) = service.upgrade() else {
             return;
         };
-        let mut next = capture(&service).await;
+        let mut next = capture(&service, &broadcaster).await;
         pace.annotate(&mut next.transfers, Instant::now());
         sender.send_if_modified(|current| {
             let is_changed = *current != next;

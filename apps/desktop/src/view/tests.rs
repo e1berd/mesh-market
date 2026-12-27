@@ -17,12 +17,12 @@ use super::search;
 use crate::session::Session;
 use crate::settings::Settings;
 
-const FIRST_DEVICE: (f32, f32) = (120., 170.);
-const SECOND_DEVICE: (f32, f32) = (120., 224.);
-const FIRST_ROW: (f32, f32) = (400., 226.);
+const FIRST_DEVICE: (f32, f32) = (120., 212.);
+const SECOND_DEVICE: (f32, f32) = (120., 266.);
+pub(super) const FIRST_ROW: (f32, f32) = (400., 226.);
 const FIRST_ROW_ACTION: (f32, f32) = (1000., 226.);
 const THIS_DEVICE: (f32, f32) = (100., 650.);
-const PANE: (f32, f32) = (700., 400.);
+pub(super) const PANE: (f32, f32) = (700., 400.);
 
 fn device(id: &str) -> Device {
     Device {
@@ -35,13 +35,14 @@ fn device(id: &str) -> Device {
     }
 }
 
-fn transfer(id: &str, files: &[&str]) -> Transfer {
+pub(super) fn transfer(id: &str, files: &[&str]) -> Transfer {
     Transfer {
         id: id.into(),
         direction: TransferDirection::Outgoing,
         state: TransferState::Transferring,
         peer_id: Some("phone".into()),
         peer: "phone".into(),
+        is_by_code: false,
         is_text: false,
         text: None,
         file_names: files.iter().map(|&name| name.into()).collect(),
@@ -55,7 +56,7 @@ fn transfer(id: &str, files: &[&str]) -> Transfer {
     }
 }
 
-fn open<'a>(
+pub(super) fn open<'a>(
     devices: &[&str],
     runtime: &Runtime,
     cx: &'a mut TestAppContext,
@@ -83,11 +84,11 @@ fn open<'a>(
     (shell, cx)
 }
 
-fn at((x, y): (f32, f32)) -> Point<Pixels> {
+pub(super) fn at((x, y): (f32, f32)) -> Point<Pixels> {
     point(px(x), px(y))
 }
 
-fn drag_file_to(position: (f32, f32), cx: &mut VisualTestContext) {
+pub(super) fn drag_file_to(position: (f32, f32), cx: &mut VisualTestContext) {
     cx.simulate_event(FileDropEvent::Entered {
         position: at(PANE),
         paths: ExternalPaths(vec!["/tmp/film.mkv".into()].into()),
@@ -98,7 +99,7 @@ fn drag_file_to(position: (f32, f32), cx: &mut VisualTestContext) {
     cx.run_until_parked();
 }
 
-fn drop_file_at(position: (f32, f32), cx: &mut VisualTestContext) {
+pub(super) fn drop_file_at(position: (f32, f32), cx: &mut VisualTestContext) {
     cx.simulate_event(FileDropEvent::Submit {
         position: at(position),
     });
@@ -278,4 +279,16 @@ fn escape_leaves_the_name_of_this_device_alone(cx: &mut TestAppContext) {
     assert!(is_renaming(cx));
     cx.simulate_keystrokes("escape");
     assert!(!is_renaming(cx));
+}
+
+#[gpui_kit::test]
+fn a_click_elsewhere_saves_and_closes_the_name_field(cx: &mut TestAppContext) {
+    let runtime = Runtime::new().unwrap();
+    let (shell, cx) = open(&["phone"], &runtime, cx);
+
+    cx.simulate_click(at(THIS_DEVICE), Modifiers::default());
+    cx.run_until_parked();
+    cx.simulate_click(at(PANE), Modifiers::default());
+    cx.run_until_parked();
+    assert!(!shell.read_with(cx, |shell, _| shell.is_renaming));
 }

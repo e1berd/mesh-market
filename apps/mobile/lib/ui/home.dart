@@ -87,7 +87,7 @@ class _HomeState extends ConsumerState<Home> {
       Incoming(snapshot: snapshot),
       switch (_page) {
         0 => DevicesPage(snapshot: snapshot),
-        1 => TransfersPage(transfers: snapshot.transfers),
+        1 => TransfersPage(snapshot: snapshot),
         _ => SettingsPage(me: snapshot.me),
       },
     ],

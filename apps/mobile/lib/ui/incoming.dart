@@ -5,6 +5,7 @@ import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
 import 'format.dart';
+import 'tint.dart';
 import 'widgets/modifiers.dart';
 import 'widgets/shape_badge.dart';
 import 'widgets/springs.dart';
@@ -127,6 +128,7 @@ class _IncomingCard extends StatelessWidget {
                         child: Text(declineLabel),
                       ).expanded(),
                       FilledButton(
+                        style: tintedButton(colors.tint(.incoming)),
                         onPressed: onAccept,
                         child: Text(acceptLabel),
                       ).expanded(),

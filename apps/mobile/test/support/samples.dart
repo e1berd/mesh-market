@@ -55,6 +55,7 @@ const busySnapshot = Snapshot(
       direction: .outgoing,
       state: .transferring,
       isText: false,
+      isByCode: false,
       peer: 'Рабочий ноутбук',
       fileNames: ['фильм.mkv'],
       totalBytes: 2000000000,
@@ -67,6 +68,7 @@ const busySnapshot = Snapshot(
       direction: .incoming,
       state: .completed,
       isText: false,
+      isByCode: false,
       peer: 'Рабочий ноутбук',
       fileNames: ['смета.pdf'],
       totalBytes: 200000,
@@ -79,6 +81,7 @@ const busySnapshot = Snapshot(
       direction: .outgoing,
       state: .declined,
       isText: false,
+      isByCode: false,
       peer: 'Старый телефон',
       fileNames: ['a.txt', 'b.txt'],
       totalBytes: 20,
@@ -96,6 +99,7 @@ const deliveredText = Transfer(
   peer: 'Рабочий ноутбук',
   peerId: 'a',
   isText: true,
+  isByCode: false,
   text: 'Код от двери\n4815',
   fileNames: ['message.txt'],
   totalBytes: 28,
@@ -103,4 +107,12 @@ const deliveredText = Transfer(
   tookMs: 1200,
   updatedAtMs: 0,
   savedPaths: [],
+);
+
+const runningBroadcast = Broadcast(
+  code: 'blobacdx7kexamplet4w9fq2m',
+  fileNames: ['отпуск.mp4', 'карта.pdf'],
+  totalBytes: 1200000000,
+  downloads: 3,
+  active: 1,
 );

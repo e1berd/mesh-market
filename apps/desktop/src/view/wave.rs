@@ -1,12 +1,12 @@
 use std::f32::consts::TAU;
 
-use gpui_kit::component::ActiveTheme;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Bounds, ElementId, Hsla, PathBuilder, Pixels, Role, Window, canvas, div, fill, point, px,
     size,
 };
 
+use super::tint::Tint;
 use crate::motion;
 use crate::scale::ui;
 
@@ -24,13 +24,15 @@ const TRACK_TINT: f32 = 0.2;
 pub struct WavyProgress {
     id: ElementId,
     value: f32,
+    tint: Tint,
 }
 
 impl WavyProgress {
-    pub fn new(id: impl Into<ElementId>, value: f32) -> Self {
+    pub fn new(id: impl Into<ElementId>, value: f32, tint: Tint) -> Self {
         Self {
             id: id.into(),
             value,
+            tint,
         }
     }
 }
@@ -45,8 +47,8 @@ impl RenderOnce for WavyProgress {
             cx,
         )
         .clamp(0., 1.);
-        let active = cx.theme().primary;
-        let track = motion::mix(cx.theme().accent, active, TRACK_TINT);
+        let active = self.tint.strong;
+        let track = motion::mix(self.tint.container, active, TRACK_TINT);
         div()
             .id(self.id)
             .role(Role::ProgressIndicator)

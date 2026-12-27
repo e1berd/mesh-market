@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::base::{Spring, motion};
 use gpui_kit::{App, ElementId, Hsla, SharedString, Window};
@@ -56,6 +56,17 @@ pub fn presence(
     }
     let target = f32::from(u8::from(is_mounted && is_present));
     follow(id, target, spring, window, cx)
+}
+
+pub fn seconds(id: &ElementId, is_moving: bool, window: &mut Window, cx: &mut App) -> f32 {
+    let started = window.use_keyed_state(child(id, "clock"), cx, |_, _| Instant::now());
+    if cx.reduce_motion() {
+        return 0.;
+    }
+    if is_moving {
+        window.request_animation_frame();
+    }
+    started.read(cx).elapsed().as_secs_f32()
 }
 
 pub fn child(id: &ElementId, name: &'static str) -> ElementId {

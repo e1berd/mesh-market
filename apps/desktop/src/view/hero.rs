@@ -1,5 +1,4 @@
 use std::f32::consts::TAU;
-use std::time::Instant;
 
 use gpui_kit::component::{ActiveTheme, Icon};
 use gpui_kit::prelude::*;
@@ -8,6 +7,7 @@ use hopline_core::{Transfer, TransferDirection, TransferState};
 
 use super::hero_paint::{HeroColors, HeroPose};
 use super::parts;
+use super::tint::Tint;
 use crate::scale::ui;
 use crate::{format, motion};
 use gpui_kit::assets::IconName;
@@ -58,7 +58,7 @@ impl RenderOnce for TransferHero {
         let failed = follow("failed", on(is_failed), motion::SPATIAL).clamp(0., 1.);
         let mark = follow("mark", on(is_finished), motion::SPATIAL).clamp(0., 1.);
 
-        let seconds = self.seconds_in_motion(!is_finished, window, cx);
+        let seconds = motion::seconds(&self.id, !is_finished, window, cx);
         let pose = HeroPose {
             progress,
             spin: waiting * (seconds / SECONDS_PER_SPIN).fract() * TAU,
@@ -69,20 +69,21 @@ impl RenderOnce for TransferHero {
             mark,
         };
         let theme = cx.theme();
+        let tones = Tint::of(self.direction, cx);
         let accent = if is_failed {
             theme.danger
         } else {
-            theme.primary
+            tones.strong
         };
         let colors = HeroColors {
-            rest: theme.accent,
+            rest: tones.container,
             accent,
             on_accent: if is_failed {
                 theme.danger_foreground
             } else {
-                theme.primary_foreground
+                tones.on_strong
             },
-            track: motion::mix(theme.accent, theme.primary, 0.25),
+            track: motion::mix(tones.container, tones.strong, 0.25),
         };
         div()
             .id(self.id)
@@ -97,7 +98,7 @@ impl RenderOnce for TransferHero {
             .items_center()
             .justify_center()
             .size(ui(MAX_SIDE, cx).min(window.viewport_size().width * WINDOW_SHARE))
-            .text_color(theme.accent_foreground)
+            .text_color(tones.on_container)
             .child(
                 canvas(
                     |_, _, _| {},
@@ -122,20 +123,6 @@ impl RenderOnce for TransferHero {
                     .opacity((1. - tint) * waiting)
                     .child(Icon::new(direction_icon(self.direction)).size(ui(72., cx))),
             )
-    }
-}
-
-impl TransferHero {
-    fn seconds_in_motion(&self, is_moving: bool, window: &mut Window, cx: &mut App) -> f32 {
-        let started =
-            window.use_keyed_state(motion::child(&self.id, "clock"), cx, |_, _| Instant::now());
-        if cx.reduce_motion() {
-            return 0.;
-        }
-        if is_moving {
-            window.request_animation_frame();
-        }
-        started.read(cx).elapsed().as_secs_f32()
     }
 }
 

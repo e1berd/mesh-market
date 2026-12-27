@@ -200,3 +200,38 @@ async fn delivers_text_without_saving_a_file() {
         })
         .await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_broadcast_reaches_several_devices_by_code() {
+    let host = Peer::start("Host").await;
+    let guests = [Peer::start("First").await, Peer::start("Second").await];
+    let files = write_files(host.home.path());
+    let code = host.node.start_broadcast(files.clone()).await.unwrap();
+    assert!(host.node.start_broadcast(files).await.is_err());
+
+    for guest in &guests {
+        guest.node.receive_by_code(&code).await.unwrap();
+        let received = guest
+            .wait_for("the broadcast files", |it| {
+                it.transfers
+                    .iter()
+                    .find(|it| it.state == TransferState::Completed)
+                    .cloned()
+            })
+            .await;
+        assert!(received.is_by_code);
+        assert!(received.saved_paths.iter().any(|it| it.contains("album")));
+    }
+    let broadcast = host
+        .wait_for("both downloads to be counted", |it| {
+            it.broadcast.clone().filter(|it| it.downloads == 2)
+        })
+        .await;
+    assert_eq!(broadcast.code.as_ref(), Some(&code));
+
+    host.node.stop_broadcast().await;
+    host.wait_for("the broadcast to end", |it| {
+        it.broadcast.is_none().then_some(())
+    })
+    .await;
+}

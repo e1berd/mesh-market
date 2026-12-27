@@ -5,6 +5,7 @@ import 'package:motor/motor.dart';
 import '../../app/theme.dart';
 import '../../bridge/api/model.dart';
 import '../format.dart';
+import '../tint.dart';
 import 'hero_painter.dart';
 import 'modifiers.dart';
 import 'springs.dart';
@@ -101,11 +102,12 @@ class _TransferHeroState extends State<TransferHero>
     final colors = context.colors;
     final isFailed =
         widget.transfer.isFinished && widget.transfer.state != .completed;
+    final tint = colors.tint(widget.transfer.direction);
     return (
-      rest: colors.primaryContainer,
-      accent: isFailed ? colors.error : colors.primary,
-      onAccent: isFailed ? colors.onError : colors.onPrimary,
-      track: Color.lerp(colors.primaryContainer, colors.primary, 0.25)!,
+      rest: tint.container,
+      accent: isFailed ? colors.error : tint.strong,
+      onAccent: isFailed ? colors.onError : tint.onStrong,
+      track: Color.lerp(tint.container, tint.strong, 0.25)!,
     );
   }
 }
@@ -118,7 +120,7 @@ class _Center extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.onPrimaryContainer;
+    final color = context.colors.tint(transfer.direction).onContainer;
     if (isWaiting) {
       final icon = transfer.direction == .incoming
           ? Icons.south_rounded

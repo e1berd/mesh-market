@@ -5,6 +5,7 @@ import '../app/settings.dart';
 import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
+import 'palette_picker.dart';
 import 'widgets/button_group.dart';
 
 const _modes = <(ThemeMode, String)>[
@@ -59,6 +60,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
           ],
         ),
+        Text('Цвет', style: context.type.titleMediumEmphasized),
+        const PalettePicker(),
       ],
     );
   }

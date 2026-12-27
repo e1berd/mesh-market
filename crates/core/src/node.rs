@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -7,14 +8,16 @@ use agent::lock::NodeLock;
 use agent::pairing::PairOutcome as AgentPairOutcome;
 use agent::service::default_agent_name;
 use agent::{AgentOptions, AgentService};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
+use crate::broadcast::Broadcaster;
 use crate::model::{PairOutcome, Snapshot};
 use crate::snapshot;
 
 const PAIRING_WINDOW_SECS: u64 = 300;
+const CODE_DIRECTORY: &str = "По коду";
 
 #[derive(Debug, Clone)]
 pub struct NodeConfig {
@@ -25,6 +28,7 @@ pub struct NodeConfig {
 
 pub struct Hopline {
     service: Arc<AgentService>,
+    broadcaster: Arc<Broadcaster>,
     snapshots: Arc<watch::Sender<Snapshot>>,
     publisher: JoinHandle<()>,
     _lock: NodeLock,
@@ -57,15 +61,18 @@ impl Hopline {
             service.rename(&name)?;
         }
 
-        let (sender, _) = watch::channel(snapshot::capture(&service).await);
+        let broadcaster = Arc::new(Broadcaster::default());
+        let (sender, _) = watch::channel(snapshot::capture(&service, &broadcaster).await);
         let snapshots = Arc::new(sender);
         let publisher = tokio::spawn(snapshot::publish(
             Arc::downgrade(&service),
+            broadcaster.clone(),
             snapshots.clone(),
         ));
 
         Ok(Self {
             service,
+            broadcaster,
             snapshots,
             publisher,
             _lock: lock,
@@ -143,8 +150,44 @@ impl Hopline {
         self.service.cancel_transfer(transfer_id).await.map(drop)
     }
 
+    pub async fn start_broadcast(&self, paths: Vec<PathBuf>) -> Result<String> {
+        self.broadcaster.start(self.service.config(), paths).await
+    }
+
+    pub async fn stop_broadcast(&self) {
+        self.broadcaster.stop().await;
+    }
+
+    pub async fn receive_by_code(&self, code: &str) -> Result<String> {
+        let code: String = code.split_whitespace().collect();
+        let directory = self.new_code_directory()?;
+        let record = self
+            .service
+            .receive_ticket_to(&code, Some(directory))
+            .await?;
+        Ok(record.id)
+    }
+
+    fn new_code_directory(&self) -> Result<PathBuf> {
+        let parent = self
+            .service
+            .config()
+            .receive_dir(self.service.data_dir())
+            .join(CODE_DIRECTORY);
+        std::fs::create_dir_all(&parent)?;
+        for number in 1_u32.. {
+            let directory = parent.join(number.to_string());
+            match std::fs::create_dir(&directory) {
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+                created => return Ok(created.map(|()| directory)?),
+            }
+        }
+        bail!("there is no free directory for the download")
+    }
+
     pub async fn shutdown(&self) -> Result<()> {
         self.publisher.abort();
+        self.broadcaster.stop().await;
         self.service.shutdown().await
     }
 }

@@ -92,6 +92,19 @@ impl Node {
         self.inner.cancel_transfer(&transfer_id).await
     }
 
+    pub async fn start_broadcast(&self, paths: Vec<String>) -> Result<String> {
+        let paths = paths.into_iter().map(PathBuf::from).collect();
+        self.inner.start_broadcast(paths).await
+    }
+
+    pub async fn stop_broadcast(&self) {
+        self.inner.stop_broadcast().await;
+    }
+
+    pub async fn receive_by_code(&self, code: String) -> Result<String> {
+        self.inner.receive_by_code(&code).await
+    }
+
     pub async fn shutdown(&self) -> Result<()> {
         self.inner.shutdown().await
     }

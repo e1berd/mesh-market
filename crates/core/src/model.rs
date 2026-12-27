@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use agent::inbound::PendingInvite;
 use agent::pairing::PairRequest as AgentPairRequest;
-use agent::registry::{Direction, TransferRecord, TransferStatus};
+use agent::registry::{Direction, TransferKind, TransferRecord, TransferStatus};
 use engine::{DeviceInfo, NearbyDevice as EngineNearbyDevice, PairedDeviceInfo};
 
 use crate::pair_code;
@@ -104,6 +104,7 @@ pub struct Transfer {
     pub state: TransferState,
     pub peer_id: Option<String>,
     pub peer: String,
+    pub is_by_code: bool,
     pub is_text: bool,
     pub text: Option<String>,
     pub file_names: Vec<String>,
@@ -124,6 +125,15 @@ impl Transfer {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Broadcast {
+    pub code: Option<String>,
+    pub file_names: Vec<String>,
+    pub total_bytes: u64,
+    pub downloads: u32,
+    pub active: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairOutcome {
     Requested,
@@ -139,6 +149,7 @@ pub struct Snapshot {
     pub pair_requests: Vec<PairRequest>,
     pub invites: Vec<Invite>,
     pub transfers: Vec<Transfer>,
+    pub broadcast: Option<Broadcast>,
 }
 
 impl From<DeviceInfo> for Identity {
@@ -233,6 +244,7 @@ impl From<TransferRecord> for Transfer {
             state: record.status.into(),
             peer_id,
             peer,
+            is_by_code: record.kind == TransferKind::Ticket,
             is_text: record.message,
             text: None,
             file_names: record.file_names,

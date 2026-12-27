@@ -20,8 +20,20 @@ const ENTER_TRAVEL: f32 = 20.;
 const STAGGER_TRAVEL: f32 = 12.;
 
 pub fn list(transfer: &Transfer, window: &mut Window, cx: &mut Context<Shell>) -> Div {
-    let key = stable_key(&transfer.id);
-    let files = files_of(transfer);
+    rows(stable_key(&transfer.id), &files_of(transfer), window, cx)
+}
+
+pub fn names(key: u64, names: &[String], window: &mut Window, cx: &mut Context<Shell>) -> Div {
+    let files: Vec<_> = names.iter().map(|name| (name.clone(), None)).collect();
+    rows(key, &files, window, cx)
+}
+
+fn rows(
+    key: u64,
+    files: &[(String, Option<String>)],
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) -> Div {
     let shown = files.len().min(SHOWN_FILES);
     let entered = motion::presence(("files-enter", key), true, motion::SPATIAL, window, cx);
     let rows: Vec<_> = files[..shown]
@@ -122,7 +134,7 @@ fn file_row(
                 .child(
                     parts::label("Открыть", cx)
                         .flex_shrink_0()
-                        .text_color(theme.primary),
+                        .text_color(theme.info),
                 )
         })
 }

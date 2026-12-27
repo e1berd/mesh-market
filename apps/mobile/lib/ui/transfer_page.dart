@@ -6,6 +6,7 @@ import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import '../node/providers.dart';
 import 'format.dart';
+import 'tint.dart';
 import 'transfer_actions.dart';
 import 'transfer_content.dart';
 import 'widgets/modifiers.dart';
@@ -40,7 +41,7 @@ class _TransferPageState extends ConsumerState<TransferPage> {
       builder: (_, wash, child) => Scaffold(
         backgroundColor: Color.lerp(
           colors.surfaceContainer,
-          colors.primaryContainer,
+          colors.tint(transfer?.direction ?? .outgoing).container,
           wash.clamp(0, 1),
         ),
         body: child,

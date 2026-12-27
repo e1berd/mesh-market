@@ -61,6 +61,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  Broadcast dco_decode_box_autoadd_broadcast(dynamic raw);
+
+  @protected
+  Broadcast dco_decode_broadcast(dynamic raw);
+
+  @protected
   Device dco_decode_device(dynamic raw);
 
   @protected
@@ -104,6 +110,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  Broadcast? dco_decode_opt_box_autoadd_broadcast(dynamic raw);
 
   @protected
   PairOutcome dco_decode_pair_outcome(dynamic raw);
@@ -174,6 +183,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  Broadcast sse_decode_box_autoadd_broadcast(SseDeserializer deserializer);
+
+  @protected
+  Broadcast sse_decode_broadcast(SseDeserializer deserializer);
+
+  @protected
   Device sse_decode_device(SseDeserializer deserializer);
 
   @protected
@@ -219,6 +234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  Broadcast? sse_decode_opt_box_autoadd_broadcast(SseDeserializer deserializer);
 
   @protected
   PairOutcome sse_decode_pair_outcome(SseDeserializer deserializer);
@@ -296,6 +314,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_broadcast(
+    Broadcast self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_broadcast(Broadcast self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device(Device self, SseSerializer serializer);
 
   @protected
@@ -348,6 +375,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_broadcast(
+    Broadcast? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pair_outcome(PairOutcome self, SseSerializer serializer);

@@ -91,7 +91,7 @@ impl Shell {
         } else if let Some(saved) = transfer.saved_paths.first().map(PathBuf::from) {
             actions.push(page_button("page-reveal", |button| {
                 button
-                    .primary()
+                    .info()
                     .icon(IconName::Folder)
                     .label("Открыть папку")
                     .on_click(move |_, _, cx| cx.reveal_path(Path::new(&saved)))
@@ -139,6 +139,11 @@ impl Shell {
                         this.close_transfer(cx);
                     }))
             }
+            None if transfer.direction == TransferDirection::Incoming => button
+                .info()
+                .icon(IconName::Copy)
+                .label("Скопировать")
+                .on_click(cx.listener(move |this, _, _, cx| this.copy_text(&text, cx))),
             None => button
                 .primary()
                 .icon(IconName::Copy)

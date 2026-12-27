@@ -2,7 +2,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::{ActiveTheme, Disableable, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, FontWeight, Stateful, div};
+use gpui_kit::{Context, Div, FontWeight, Stateful, Window, div};
 
 use super::button::spring_button;
 use super::segments::{Segment, Segments};
@@ -18,7 +18,11 @@ const APPEARANCES: [(Appearance, &str, IconName); 3] = [
 ];
 
 impl Shell {
-    pub(super) fn settings_page(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn settings_page(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let preferences = Settings::preferences(cx);
         let appearances = APPEARANCES
             .into_iter()
@@ -49,6 +53,7 @@ impl Shell {
                     theme::change(changed, Some(window), cx);
                 },
             )))
+            .child(section("Цвет", None, cx).child(self.palette_picker(window, cx)))
             .child(
                 section(
                     "Масштаб интерфейса",

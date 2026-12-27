@@ -7,19 +7,19 @@ import '../node/providers.dart';
 import 'actions.dart';
 import 'devices_page.dart';
 import 'format.dart';
+import 'tint.dart';
+import 'widgets/file_list.dart';
 import 'widgets/modifiers.dart';
 import 'widgets/springs.dart';
 
-const _shownFiles = 4;
-
 Color _ink(BuildContext context, Transfer transfer) =>
     transfer.state == .completed
-    ? context.colors.onPrimaryContainer
+    ? context.colors.tint(transfer.direction).onContainer
     : context.colors.onSurface;
 
 Color _softInk(BuildContext context, Transfer transfer) =>
     transfer.state == .completed
-    ? context.colors.onPrimaryContainer
+    ? context.colors.tint(transfer.direction).onContainer
     : context.colors.onSurfaceVariant;
 
 class TransferHeading extends ConsumerWidget {
@@ -55,9 +55,15 @@ class TransferHeading extends ConsumerWidget {
         Row(
           spacing: 8,
           children: [
-            Icon(iconFor(kind ?? .computer), size: 20, color: soft),
+            Icon(
+              transfer.isByCode
+                  ? Icons.cast_rounded
+                  : iconFor(kind ?? .computer),
+              size: 20,
+              color: soft,
+            ),
             Text(
-              transfer.peer,
+              transfer.peerName,
               maxLines: 1,
               overflow: .ellipsis,
               style: context.type.titleMediumEmphasized?.copyWith(color: soft),
@@ -131,75 +137,12 @@ class TransferFiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final paths = transfer.savedPaths;
-    final names = paths.isEmpty
-        ? transfer.fileNames
-        : [for (final path in paths) path.split('/').last];
-    final shown = names.length > _shownFiles ? _shownFiles : names.length;
-    return Column(
-      crossAxisAlignment: .stretch,
-      spacing: 3,
-      children: [
-        for (var index = 0; index < shown; index++)
-          _FileRow(
-            name: names[index],
-            isFirst: index == 0,
-            isLast: index == shown - 1,
-            onOpen: paths.isEmpty ? null : () => ref.openFile(paths[index]),
-          ),
-        if (names.length > shown)
-          Text(
-            'И ещё ${formatFiles(names.length - shown)}',
-            style: context.type.bodyMedium?.copyWith(
-              color: _softInk(context, transfer),
-            ),
-          ).padding(horizontal: 20, top: 6),
-      ],
+    return FileList(
+      names: paths.isEmpty
+          ? transfer.fileNames
+          : [for (final path in paths) path.split('/').last],
+      ink: _softInk(context, transfer),
+      onOpen: paths.isEmpty ? null : (index) => ref.openFile(paths[index]),
     );
   }
-}
-
-class _FileRow extends StatelessWidget {
-  const _FileRow({
-    required this.name,
-    required this.isFirst,
-    required this.isLast,
-    required this.onOpen,
-  });
-
-  final String name;
-  final bool isFirst;
-  final bool isLast;
-  final VoidCallback? onOpen;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceBright,
-    clipBehavior: .antiAlias,
-    borderRadius: .vertical(
-      top: .circular(isFirst ? 24 : 6),
-      bottom: .circular(isLast ? 24 : 6),
-    ),
-    child: InkWell(
-      onTap: onOpen,
-      child: Row(
-        spacing: 14,
-        children: [
-          Icon(fileIcon(name), size: 22, color: context.colors.onSurface),
-          Text(
-            name,
-            maxLines: 1,
-            overflow: .ellipsis,
-            style: context.type.titleSmallEmphasized,
-          ).expanded(),
-          if (onOpen != null)
-            Text(
-              'Открыть',
-              style: context.type.labelLargeEmphasized?.copyWith(
-                color: context.colors.primary,
-              ),
-            ),
-        ],
-      ).padding(horizontal: 18, vertical: 16),
-    ),
-  );
 }

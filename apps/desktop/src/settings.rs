@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use crate::palette::{DEFAULT_HUE, HUE_STEP, Palette, Scheme};
 use anyhow::Result;
 use gpui_kit::{App, Global};
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,8 @@ pub struct Preferences {
     pub appearance: Appearance,
     pub interface_scale: u16,
     pub text_scale: u16,
+    pub palette: Palette,
+    pub custom_hue: u16,
 }
 
 impl Default for Preferences {
@@ -33,6 +36,8 @@ impl Default for Preferences {
             appearance: Appearance::System,
             interface_scale: DEFAULT_SCALE,
             text_scale: DEFAULT_SCALE,
+            palette: Palette::Ocean,
+            custom_hue: DEFAULT_HUE,
         }
     }
 }
@@ -42,7 +47,15 @@ impl Preferences {
         Self {
             interface_scale: nearest(self.interface_scale, &INTERFACE_SCALES),
             text_scale: nearest(self.text_scale, &TEXT_SCALES),
+            custom_hue: self.custom_hue / HUE_STEP * HUE_STEP % 360,
             ..self
+        }
+    }
+
+    pub fn scheme(self) -> Scheme {
+        Scheme {
+            palette: self.palette,
+            hue: self.custom_hue,
         }
     }
 
@@ -135,6 +148,8 @@ mod tests {
             appearance: Appearance::Dark,
             interface_scale: 125,
             text_scale: 130,
+            palette: Palette::Custom,
+            custom_hue: 45,
         };
         settings.save().unwrap();
         let restored = Settings::load(&directory).preferences;

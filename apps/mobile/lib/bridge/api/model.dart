@@ -7,6 +7,41 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+class Broadcast {
+  final String? code;
+  final List<String> fileNames;
+  final int totalBytes;
+  final int downloads;
+  final int active;
+
+  const Broadcast({
+    this.code,
+    required this.fileNames,
+    required this.totalBytes,
+    required this.downloads,
+    required this.active,
+  });
+
+  @override
+  int get hashCode =>
+      code.hashCode ^
+      fileNames.hashCode ^
+      totalBytes.hashCode ^
+      downloads.hashCode ^
+      active.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Broadcast &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          fileNames == other.fileNames &&
+          totalBytes == other.totalBytes &&
+          downloads == other.downloads &&
+          active == other.active;
+}
+
 class Device {
   final String id;
   final String name;
@@ -179,6 +214,7 @@ class Snapshot {
   final List<PairRequest> pairRequests;
   final List<Invite> invites;
   final List<Transfer> transfers;
+  final Broadcast? broadcast;
 
   const Snapshot({
     required this.me,
@@ -187,6 +223,7 @@ class Snapshot {
     required this.pairRequests,
     required this.invites,
     required this.transfers,
+    this.broadcast,
   });
 
   @override
@@ -196,7 +233,8 @@ class Snapshot {
       nearby.hashCode ^
       pairRequests.hashCode ^
       invites.hashCode ^
-      transfers.hashCode;
+      transfers.hashCode ^
+      broadcast.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -208,7 +246,8 @@ class Snapshot {
           nearby == other.nearby &&
           pairRequests == other.pairRequests &&
           invites == other.invites &&
-          transfers == other.transfers;
+          transfers == other.transfers &&
+          broadcast == other.broadcast;
 }
 
 class Transfer {
@@ -217,6 +256,7 @@ class Transfer {
   final TransferState state;
   final String? peerId;
   final String peer;
+  final bool isByCode;
   final bool isText;
   final String? text;
   final List<String> fileNames;
@@ -234,6 +274,7 @@ class Transfer {
     required this.state,
     this.peerId,
     required this.peer,
+    required this.isByCode,
     required this.isText,
     this.text,
     required this.fileNames,
@@ -253,6 +294,7 @@ class Transfer {
       state.hashCode ^
       peerId.hashCode ^
       peer.hashCode ^
+      isByCode.hashCode ^
       isText.hashCode ^
       text.hashCode ^
       fileNames.hashCode ^
@@ -274,6 +316,7 @@ class Transfer {
           state == other.state &&
           peerId == other.peerId &&
           peer == other.peer &&
+          isByCode == other.isByCode &&
           isText == other.isText &&
           text == other.text &&
           fileNames == other.fileNames &&

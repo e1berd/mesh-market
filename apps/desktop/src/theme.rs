@@ -10,7 +10,6 @@ use crate::settings::{Appearance, Preferences, Settings};
 
 pub const DISPLAY_FONT: &str = "Hopline Display";
 
-const THEMES: &str = include_str!("../themes/hopline.json");
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../fonts/HoplineText-Regular.ttf"),
     include_bytes!("../fonts/HoplineText-SemiBold.ttf"),
@@ -22,11 +21,18 @@ pub fn install(cx: &mut App) {
     if let Err(error) = cx.text_system().add_fonts(FONTS.map(Cow::Borrowed).into()) {
         tracing::warn!(%error, "bundled fonts are unavailable");
     }
-    let set: ThemeSet = serde_json::from_str(THEMES).expect("the bundled theme is valid");
     Theme::update(cx, |theme| {
         theme.notification.placement = Anchor::BottomRight;
         theme.motion.spring_control = motion::EFFECTS;
         theme.motion.spring_move = motion::in_pixels(motion::SPATIAL);
+    });
+    apply(None, cx);
+}
+
+fn install_palette(preferences: Preferences, cx: &mut App) {
+    let set = serde_json::from_value(preferences.scheme().theme_set());
+    let set: ThemeSet = set.expect("a palette fills a valid theme");
+    Theme::update(cx, |theme| {
         for config in set.themes.into_iter().map(Rc::new) {
             if config.mode.is_dark() {
                 theme.dark_theme = config;
@@ -35,11 +41,12 @@ pub fn install(cx: &mut App) {
             }
         }
     });
-    apply(None, cx);
 }
 
 pub fn apply(window: Option<&mut Window>, cx: &mut App) {
-    match Settings::preferences(cx).appearance {
+    let preferences = Settings::preferences(cx);
+    install_palette(preferences, cx);
+    match preferences.appearance {
         Appearance::System => Theme::sync_system_appearance(window, cx),
         Appearance::Light => Theme::change(ThemeMode::Light, window, cx),
         Appearance::Dark => Theme::change(ThemeMode::Dark, window, cx),

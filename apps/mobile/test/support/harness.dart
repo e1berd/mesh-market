@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hopline/app/app.dart';
+import 'package:hopline/app/palette.dart';
 import 'package:hopline/app/settings.dart';
-import 'package:hopline/app/theme.dart';
 import 'package:hopline/bridge/api/model.dart';
 import 'package:hopline/bridge/api/node.dart';
 import 'package:hopline/node/providers.dart';
@@ -35,6 +36,16 @@ class FakeNode extends Fake implements Node {
       calls.add('cancel $transferId');
 
   @override
+  Future<void> stopBroadcast() async => calls.add('stop broadcast');
+
+  @override
+  Future<String> receiveByCode({required String code}) async {
+    calls.add('receive $code');
+    if (code == 'wrong') throw const FormatException();
+    return '2';
+  }
+
+  @override
   Future<PairOutcome> pairNearby({required String deviceId}) async {
     calls.add('pair $deviceId');
     return .unreachable;
@@ -50,6 +61,23 @@ class _FixedTheme extends ThemeModeSetting {
   Future<ThemeMode> build() async => mode;
 }
 
+class _FixedPalette extends PaletteSetting {
+  _FixedPalette(this.choice);
+
+  final PaletteChoice choice;
+
+  @override
+  Future<PaletteChoice> build() async => choice;
+
+  @override
+  Future<void> select(Palette palette) async =>
+      state = AsyncData((palette: palette, hue: choice.hue));
+
+  @override
+  Future<void> selectHue(int hue) async =>
+      state = AsyncData((palette: .custom, hue: hue));
+}
+
 extension SnapshotVariants on Snapshot {
   Snapshot withTransfers(List<Transfer> transfers) => Snapshot(
     me: me,
@@ -58,6 +86,16 @@ extension SnapshotVariants on Snapshot {
     pairRequests: pairRequests,
     invites: invites,
     transfers: transfers,
+  );
+
+  Snapshot withBroadcast(Broadcast broadcast) => Snapshot(
+    me: me,
+    devices: devices,
+    nearby: nearby,
+    pairRequests: pairRequests,
+    invites: invites,
+    transfers: transfers,
+    broadcast: broadcast,
   );
 }
 
@@ -70,6 +108,7 @@ extension HomePump on WidgetTester {
   Future<FakeNode> pumpHome(
     Snapshot snapshot, {
     ThemeMode mode = .light,
+    Palette palette = .ocean,
     double textScale = 1,
     Widget home = const Home(),
   }) async {
@@ -86,14 +125,11 @@ extension HomePump on WidgetTester {
           nodeProvider.overrideWith((_) async => node),
           snapshotProvider.overrideWith((_) => Stream.value(snapshot)),
           themeModeProvider.overrideWith(() => _FixedTheme(mode)),
+          paletteProvider.overrideWith(
+            () => _FixedPalette((palette: palette, hue: 210)),
+          ),
         ],
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: hoplineTheme(brandScheme(.light)),
-          darkTheme: hoplineTheme(brandScheme(.dark)),
-          themeMode: mode,
-          home: home,
-        ),
+        child: ThemedApp(home: home),
       ),
     );
     await pump();

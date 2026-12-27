@@ -1,15 +1,15 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::{ActiveTheme, Icon, h_flex};
+use gpui_kit::component::{ActiveTheme, Icon};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, Focusable, KeyBinding, Window, actions, div};
 use hopline_core::Transfer;
 
-use super::Shell;
+use super::{Page, Shell};
 use crate::format;
 use crate::scale::{around_text, ui};
 
-const FIELD_WIDTH: f32 = 360.;
+const FIELD_WIDTH: f32 = 240.;
 const FIELD_HEIGHT: f32 = 36.;
 
 actions!(search, [FindFiles]);
@@ -34,14 +34,14 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.is_settings_open = false;
+        self.page = Page::Transfers;
         self.opened_transfer = None;
         window.focus(&self.search.focus_handle(cx), cx);
         cx.notify();
     }
 
-    pub(super) fn search_bar(&self, cx: &mut Context<Self>) -> Option<Div> {
-        let has_files = self.listed_transfers(cx).next().is_some();
+    pub(super) fn search_field(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let has_files = self.transfers_in(self.tab, cx).next().is_some();
         if !has_files && self.search_query(cx).is_empty() {
             return None;
         }
@@ -59,15 +59,8 @@ impl Shell {
             .h(height)
             .rounded(height / 2.)
             .bg(theme.muted);
-        Some(
-            h_flex().flex_shrink_0().px_4().pb_2().child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .max_w(around_text(FIELD_WIDTH, cx))
-                    .child(field),
-            ),
-        )
+        let width = around_text(FIELD_WIDTH, cx);
+        Some(div().flex_shrink(1.).min_w_0().w(width).child(field))
     }
 }
 

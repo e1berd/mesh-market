@@ -28,6 +28,8 @@ abstract class Node implements RustOpaqueInterface {
 
   Future<PairOutcome> pairNearby({required String deviceId});
 
+  Future<String> receiveByCode({required String code});
+
   Future<void> rename({required String name});
 
   Future<String> sendFiles({
@@ -48,6 +50,10 @@ abstract class Node implements RustOpaqueInterface {
     dataDir: dataDir,
     receiveDir: receiveDir,
   );
+
+  Future<String> startBroadcast({required List<String> paths});
+
+  Future<void> stopBroadcast();
 
   Stream<Snapshot> watch();
 }

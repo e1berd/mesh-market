@@ -74,6 +74,10 @@ impl Shell {
                 this.is_renaming = false;
                 cx.notify();
             }))
+            .on_mouse_down_out(cx.listener(|this, _, window, cx| {
+                window.blur(cx);
+                this.finish_renaming(cx);
+            }))
             .child(
                 Input::new(&self.name_input)
                     .aria_label("Имя этого устройства")
@@ -95,8 +99,13 @@ impl Shell {
     }
 
     pub(super) fn handle_name_event(&mut self, event: &InputEvent, cx: &mut Context<Self>) {
-        let is_confirmed = matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur);
-        if !is_confirmed || !self.is_renaming {
+        if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+            self.finish_renaming(cx);
+        }
+    }
+
+    fn finish_renaming(&mut self, cx: &mut Context<Self>) {
+        if !self.is_renaming {
             return;
         }
         self.is_renaming = false;

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
+import 'format.dart';
 import 'this_device.dart';
 import 'widgets/button_group.dart';
 import 'widgets/message_state.dart';
@@ -20,7 +21,31 @@ class DevicesPage extends ConsumerWidget {
     crossAxisAlignment: .stretch,
     spacing: 28,
     children: [
-      ThisDevice(me: snapshot.me),
+      Column(
+        crossAxisAlignment: .stretch,
+        spacing: 12,
+        children: [
+          ThisDevice(me: snapshot.me),
+          TileGroup(
+            tiles: [
+              Tile(
+                leading: ShapeBadge(
+                  icon: Icons.cast_rounded,
+                  shape: MaterialShapeBorder(shape: MaterialShapes.sunny),
+                  color: context.colors.primaryContainer,
+                  onColor: context.colors.onPrimaryContainer,
+                ),
+                title: 'Раздача по коду',
+                detail:
+                    snapshot.broadcast?.status ??
+                    'Раздать всем или скачать самому',
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: ref.openBroadcast,
+              ),
+            ],
+          ),
+        ],
+      ),
       if (snapshot.nearby.isNotEmpty)
         TileGroup(
           title: 'Рядом',

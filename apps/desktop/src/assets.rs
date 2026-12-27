@@ -10,6 +10,7 @@ icon_assets!(
         ArrowLeft,
         ArrowUp,
         ArrowUpDown,
+        Cast,
         Check,
         Copy,
         EllipsisVertical,

@@ -56,7 +56,7 @@ corner radii ~28px, stadium buttons), bold and large emphasized type, spring mot
 - Menus are ours (`view/menu.rs`); the gpui-component dropdowns were rejected by the user.
 - Related choices and actions form one connected button group (`view/group.rs`, on mobile
   `widgets/button_group.dart`): full corners at both ends, small corners at the joints.
-- Action buttons go through `spring_button`. Colors live only in `apps/desktop/themes/hopline.json`.
+- Action buttons go through `spring_button`. Colors come only from the theme (see Colours).
 - `apps/desktop/fonts` are static cuts of Roboto Flex (SIL OFL), renamed to `Hopline Text/Display`.
 
 ## Transfer screen
@@ -66,6 +66,24 @@ springs into a check mark (`view/hero.rs`, `widgets/transfer_hero.dart`, same nu
 - Desktop opens it only by clicking a row.
 - Speed and duration are measured once, in `crates/core/src/pace.rs`.
 - A text travels as a transfer with `is_text`; never show its staged file name.
+
+## Colours
+- The default palette is «Океан» (`apps/desktop/themes/hopline.json`, the brand seed on mobile). The user
+  rejected replacing it. On Android the untouched default is the wallpaper palette, as before.
+- The other palettes are hues plus a table of tones: `apps/desktop/src/palette.rs` and
+  `apps/mobile/lib/app/palette.dart`, same numbers in both.
+- Primary means sending, tertiary means receiving: use `view/tint.rs` and `ui/tint.dart`.
+
+## Lists and sharing by code
+- Transfers are split into plain text tabs «Отправленные» / «Полученные»; sending or accepting switches the tab.
+- `crates/core/src/broadcast.rs` keeps one share open for any number of receivers until it is stopped.
+  It is not a transfer record: it lives in `Snapshot::broadcast` and is the first row of the sent list.
+- While sharing, waves spread from the code card and the emblem turns slowly: the only endless motion, so a
+  running share is told apart from an idle page. The QR itself never moves.
+- Downloads by code go to `<receive dir>/По коду/<number>`, so a stranger's names never meet existing files.
+- QR codes are drawn by our painters (`view/qr.rs`, `widgets/qr_painter.dart`) on the light fixed colour in
+  both themes; the card under them shows and copies the code.
+- `cargo run -p hopline-core --example by_code` is the second side for checking this by hand.
 
 ## Logs
 - The desktop hides `iroh::protocol` warnings by default. "accepting failed: authentication failed" is

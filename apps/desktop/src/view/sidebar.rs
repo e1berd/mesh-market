@@ -8,11 +8,11 @@ use gpui_kit::{
 };
 use hopline_core::Device;
 
-use super::Shell;
 use super::button::spring_button;
 use super::nearby::nearby_row;
 use super::parts::{self, stable_key};
 use super::shape::DeviceShape;
+use super::{Page, Shell};
 use crate::motion;
 use crate::scale::{around_text, text, ui};
 
@@ -20,7 +20,7 @@ pub const SIDEBAR_WIDTH: f32 = 256.;
 
 const GAP: f32 = 2.;
 pub const MAX_WINDOW_SHARE: f32 = 0.4;
-const OVERVIEW_HEIGHT: f32 = 40.;
+pub(super) const OVERVIEW_HEIGHT: f32 = 40.;
 const HEADING_HEIGHT: f32 = 46.;
 const DEVICE_HEIGHT: f32 = 52.;
 
@@ -32,6 +32,7 @@ impl Shell {
             .iter()
             .filter(|transfer| !transfer.state.is_finished())
             .count();
+        let is_broadcasting = snapshot.broadcast.is_some();
         let indicator = self.selection_indicator(&snapshot.devices, window, cx);
         let devices: Vec<_> = snapshot
             .devices
@@ -65,6 +66,7 @@ impl Shell {
                             .gap(ui(GAP, cx))
                             .child(indicator)
                             .child(self.overview_row(running, cx))
+                            .child(self.broadcast_nav(is_broadcasting, cx))
                             .child(devices_heading(cx))
                             .children(devices),
                     )
@@ -93,21 +95,30 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
-        let highlighted = self.drop_target.as_ref().or(self.selected.as_ref());
+        let selected = self
+            .selected
+            .as_ref()
+            .filter(|_| self.page != Page::Broadcast);
+        let highlighted = self.drop_target.as_ref().or(selected);
         let position = highlighted
             .and_then(|selected| devices.iter().position(|device| device.id == *selected));
         let (top, height) = match position {
             Some(index) => {
-                let before = around_text(OVERVIEW_HEIGHT + HEADING_HEIGHT, cx) + ui(GAP * 2., cx);
+                let before =
+                    around_text(OVERVIEW_HEIGHT * 2. + HEADING_HEIGHT, cx) + ui(GAP * 3., cx);
                 let stride = around_text(DEVICE_HEIGHT, cx) + ui(GAP, cx);
                 (
                     before + stride * index as f32,
                     around_text(DEVICE_HEIGHT, cx),
                 )
             }
+            None if self.page == Page::Broadcast => (
+                around_text(OVERVIEW_HEIGHT, cx) + ui(GAP, cx),
+                around_text(OVERVIEW_HEIGHT, cx),
+            ),
             None => (px(0.), around_text(OVERVIEW_HEIGHT, cx)),
         };
-        let is_visible = !self.is_settings_open || self.drop_target.is_some();
+        let is_visible = self.page != Page::Settings || self.drop_target.is_some();
         let opacity = motion::follow(
             "indicator-opacity",
             f32::from(u8::from(is_visible)),
@@ -130,7 +141,7 @@ impl Shell {
     }
 
     fn overview_row(&self, running: usize, cx: &mut Context<Self>) -> Stateful<Div> {
-        let is_selected = self.selected.is_none() && !self.is_settings_open;
+        let is_selected = self.selected.is_none() && self.page == Page::Transfers;
         row("overview".into(), "Все передачи".into(), is_selected, cx)
             .h(around_text(OVERVIEW_HEIGHT, cx))
             .px_3()
@@ -145,18 +156,11 @@ impl Shell {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("Все передачи"),
             )
-            .when(running > 0, |row| {
-                row.child(
-                    div()
-                        .text_size(text(12.))
-                        .font_weight(FontWeight::BOLD)
-                        .child(running.to_string()),
-                )
-            })
+            .when(running > 0, |row| row.child(badge(running)))
     }
 
     fn settings_row(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let is_selected = self.is_settings_open;
+        let is_selected = self.page == Page::Settings;
         row("open-settings".into(), "Настройки".into(), is_selected, cx)
             .h(around_text(OVERVIEW_HEIGHT, cx))
             .px_3()
@@ -169,7 +173,8 @@ impl Shell {
 
     fn device_row(&self, device: &Device, cx: &mut Context<Self>) -> Stateful<Div> {
         let key = stable_key(&device.id);
-        let is_selected = self.selected.as_ref() == Some(&device.id) && !self.is_settings_open;
+        let is_selected =
+            self.selected.as_ref() == Some(&device.id) && self.page == Page::Transfers;
         let is_drop_target = self.drop_target.as_ref() == Some(&device.id);
         let (picked, dropped_on) = (device.id.clone(), device.id.clone());
         let status = if is_drop_target {
@@ -205,6 +210,13 @@ impl Shell {
     }
 }
 
+pub(super) fn badge(count: usize) -> Div {
+    div()
+        .text_size(text(12.))
+        .font_weight(FontWeight::BOLD)
+        .child(count.to_string())
+}
+
 pub(super) fn connection(device: &Device) -> &'static str {
     match (device.online, device.nearby) {
         (true, true) => "В сети, рядом",
@@ -213,7 +225,7 @@ pub(super) fn connection(device: &Device) -> &'static str {
     }
 }
 
-fn row(
+pub(super) fn row(
     id: gpui_kit::ElementId,
     name: SharedString,
     is_selected: bool,

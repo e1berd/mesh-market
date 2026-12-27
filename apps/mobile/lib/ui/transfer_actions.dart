@@ -5,6 +5,7 @@ import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
 import 'format.dart';
+import 'tint.dart';
 import 'widgets/modifiers.dart';
 
 const _tall = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 56)));
@@ -39,7 +40,8 @@ class TransferActions extends ConsumerWidget {
         ).expanded(),
         if (action != null)
           FilledButton.icon(
-            style: _tall,
+            style: tintedButton(context.colors.tint(transfer.direction))
+                .merge(_tall),
             onPressed: action,
             icon: Icon(icon),
             label: Text(label),

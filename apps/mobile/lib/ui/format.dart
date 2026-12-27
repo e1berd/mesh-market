@@ -64,7 +64,29 @@ extension InviteDescription on Invite {
       : '$sender отправляет текст';
 }
 
+String shortenCode(String code) {
+  const head = 11;
+  const tail = 8;
+  if (code.length <= head + tail + 1) return code;
+  return '${code.substring(0, head)}…${code.substring(code.length - tail)}';
+}
+
+extension BroadcastDescription on Broadcast {
+  String get status => switch (this) {
+    Broadcast(code: null) => 'Готовим код',
+    Broadcast(downloads: 0) => 'Раздаётся',
+    _ => 'Раздаётся, скачали $downloads',
+  };
+}
+
 extension TransferDescription on Transfer {
+  String get peerName => isByCode && peer.isEmpty ? 'По коду' : peer;
+
+  bool contains(String query) {
+    final searched = isText ? [?text] : fileNames;
+    return searched.any((it) => it.toLowerCase().contains(query));
+  }
+
   bool get isFinished => switch (state) {
     .completed || .declined || .expired || .failed || .cancelled => true,
     _ => false,

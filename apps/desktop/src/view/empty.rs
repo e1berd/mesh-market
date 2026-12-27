@@ -1,6 +1,7 @@
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context};
+use hopline_core::TransferDirection;
 
 use super::actions::Pick;
 use super::button::spring_button;
@@ -13,9 +14,13 @@ impl Shell {
                 .into_any_element();
         }
         let snapshot = self.session.read(cx).snapshot.clone();
+        if self.tab == TransferDirection::Incoming {
+            let detail = "Файлы с других устройств и загрузки по коду";
+            return parts::empty("Здесь появятся полученные файлы", detail, cx).into_any_element();
+        }
         if !snapshot.devices.is_empty() {
             let detail = "Перетащите файлы в окно или нажмите «Файлы»";
-            return parts::empty("Файлов пока нет", detail, cx)
+            return parts::empty("Вы ещё ничего не отправляли", detail, cx)
                 .children(self.selected.clone().map(|id| {
                     spring_button("send-first", 40., |button| {
                         button

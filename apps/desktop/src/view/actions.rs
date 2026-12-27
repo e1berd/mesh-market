@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::{Context, PathPromptOptions};
+use hopline_core::TransferDirection;
 
 use super::Shell;
 
@@ -11,6 +12,21 @@ pub enum Pick {
 }
 
 impl Shell {
+    pub(super) fn pick_and_broadcast(&mut self, pick: Pick, cx: &mut Context<Self>) {
+        let selection = cx.prompt_for_paths(PathPromptOptions {
+            files: pick == Pick::Files,
+            directories: pick == Pick::Folders,
+            multiple: true,
+            prompt: Some("Раздать".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(Ok(Some(paths))) = selection.await {
+                let _ = this.update(cx, |this, cx| this.broadcast(paths, cx));
+            }
+        })
+        .detach();
+    }
+
     pub(super) fn pick_and_send(&mut self, device_id: String, pick: Pick, cx: &mut Context<Self>) {
         let selection = cx.prompt_for_paths(PathPromptOptions {
             files: pick == Pick::Files,
@@ -29,6 +45,7 @@ impl Shell {
     pub(super) fn send(&mut self, device_id: String, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         self.session
             .update(cx, |session, cx| session.send(device_id, paths, cx));
+        self.show_tab(TransferDirection::Outgoing, cx);
     }
 
     pub(super) fn set_trusted(&mut self, id: String, trusted: bool, cx: &mut Context<Self>) {

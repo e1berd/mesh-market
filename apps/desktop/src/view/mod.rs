@@ -1,6 +1,10 @@
 mod actions;
 mod banners;
+mod broadcast;
+mod broadcast_row;
+mod broadcast_running;
 mod button;
+mod code_card;
 mod compose;
 mod density;
 mod drop;
@@ -9,10 +13,14 @@ mod group;
 mod header;
 mod hero;
 mod hero_paint;
+#[cfg(test)]
+mod list_tests;
 mod menu;
 mod nearby;
 mod pairing;
+mod palettes;
 mod parts;
+mod qr;
 pub mod search;
 mod segments;
 mod send_group;
@@ -20,14 +28,17 @@ mod settings;
 mod shape;
 mod sidebar;
 mod table;
+mod tabs;
 #[cfg(test)]
 mod tests;
 mod this_device;
+mod tint;
 mod toolbar;
 mod transfer_actions;
 mod transfer_files;
 mod transfer_page;
 mod wave;
+mod waves;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -39,16 +50,24 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     Bounds, Context, Div, Entity, FocusHandle, Pixels, ScrollHandle, Subscription, Window,
 };
-use hopline_core::Device;
+use hopline_core::{Device, TransferDirection};
 
 use self::banners::Banner;
 use self::density::Density;
 use self::menu::Menu;
+use self::tabs::TabLayout;
 use crate::scale::{text, ui};
 use crate::session::{Notice, Session, Status};
 use crate::theme;
 
 const PANE_CORNER: f32 = 20.;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Page {
+    Transfers,
+    Broadcast,
+    Settings,
+}
 
 pub struct Shell {
     session: Entity<Session>,
@@ -56,7 +75,10 @@ pub struct Shell {
     selected: Option<String>,
     name_input: Entity<InputState>,
     is_renaming: bool,
-    is_settings_open: bool,
+    code_input: Entity<InputState>,
+    page: Page,
+    tab: TransferDirection,
+    tab_layout: TabLayout,
     opened_transfer: Option<String>,
     page_focus: FocusHandle,
     density: Density,
@@ -74,7 +96,11 @@ impl Shell {
     pub fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Поиск по файлам"));
         let name_input = cx.new(|cx| InputState::new(window, cx));
+        let code_input = cx.new(|cx| InputState::new(window, cx).placeholder("Вставьте код"));
         let subscriptions = vec![
+            cx.subscribe_in(&code_input, window, |this, _, event, window, cx| {
+                this.handle_code_event(event, window, cx);
+            }),
             cx.subscribe(&name_input, |this, _, event, cx| {
                 this.handle_name_event(event, cx);
             }),
@@ -100,7 +126,10 @@ impl Shell {
             selected: None,
             name_input,
             is_renaming: false,
-            is_settings_open: false,
+            code_input,
+            page: Page::Transfers,
+            tab: TransferDirection::Outgoing,
+            tab_layout: Default::default(),
             opened_transfer: None,
             page_focus: cx.focus_handle(),
             density: Density::Full,
@@ -125,14 +154,14 @@ impl Shell {
 
     fn select(&mut self, device_id: Option<String>, cx: &mut Context<Self>) {
         self.selected = device_id;
-        self.is_settings_open = false;
+        self.page = Page::Transfers;
         self.opened_transfer = None;
         self.rows_scroll.scroll_to_top_of_item(0);
         cx.notify();
     }
 
     fn open_settings(&mut self, cx: &mut Context<Self>) {
-        self.is_settings_open = true;
+        self.page = Page::Settings;
         self.opened_transfer = None;
         cx.notify();
     }
@@ -152,9 +181,9 @@ impl Shell {
             .overflow_hidden()
             .rounded(ui(PANE_CORNER, cx))
             .bg(cx.theme().background);
-        if self.is_settings_open {
+        if self.page == Page::Settings {
             return pane
-                .child(self.settings_page(cx))
+                .child(self.settings_page(window, cx))
                 .children(self.drop_overlay(window, cx));
         }
         if let Some(transfer) = self.shown_transfer(cx) {
@@ -171,10 +200,14 @@ impl Shell {
             Status::Failed(error) => {
                 pane.child(parts::empty("Hopline не запустился", error.clone(), cx))
             }
+            Status::Running if self.page == Page::Broadcast => pane
+                .children(self.banner_list(window, cx).map(|list| list.pt_3()))
+                .child(self.broadcast_page(window, cx))
+                .children(self.drop_overlay(window, cx)),
             Status::Running => pane
                 .child(self.header(window, cx))
                 .children(self.banner_list(window, cx))
-                .children(self.search_bar(cx))
+                .child(self.tab_row(window, cx))
                 .child(self.transfer_table(window, cx))
                 .child(self.footer(cx))
                 .children(self.drop_overlay(window, cx)),

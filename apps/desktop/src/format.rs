@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use hopline_core::{Transfer, TransferDirection, TransferState};
+use hopline_core::{Broadcast, Transfer, TransferDirection, TransferState};
 use jiff::{Timestamp, ZonedDateTime};
 
 const UNITS: [&str; 5] = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
@@ -35,6 +35,26 @@ pub fn title(names: &[String]) -> String {
     }
 }
 
+pub fn peer(transfer: &Transfer) -> String {
+    if transfer.is_by_code && transfer.peer.is_empty() {
+        "По коду".into()
+    } else {
+        transfer.peer.clone()
+    }
+}
+
+pub fn shortened(code: &str) -> String {
+    const HEAD: usize = 11;
+    const TAIL: usize = 8;
+    let count = code.chars().count();
+    if count <= HEAD + TAIL + 1 {
+        return code.to_owned();
+    }
+    let head: String = code.chars().take(HEAD).collect();
+    let tail: String = code.chars().skip(count - TAIL).collect();
+    format!("{head}…{tail}")
+}
+
 pub fn first_line(text: &str) -> String {
     const SHOWN_CHARS: usize = 120;
     let line = text.trim().lines().next().unwrap_or_default();
@@ -67,6 +87,14 @@ pub fn status(transfer: &Transfer) -> String {
         TransferState::Expired => "Время истекло".into(),
         TransferState::Failed => "Ошибка".into(),
         TransferState::Cancelled => "Отменено".into(),
+    }
+}
+
+pub fn broadcast_status(broadcast: &Broadcast) -> String {
+    match (&broadcast.code, broadcast.downloads) {
+        (None, _) => "Готовим код".into(),
+        (Some(_), 0) => "Раздаётся".into(),
+        (Some(_), downloads) => format!("Раздаётся, скачали {downloads}"),
     }
 }
 
