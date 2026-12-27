@@ -5,7 +5,7 @@ use gpui_kit::component::{ActiveTheme, WindowExt, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Bounds, ClipboardItem, Context, Div, Entity, FontWeight, SharedString, Subscription,
-    Window, black, canvas, div, fill, point, px, size, white,
+    Window, black, canvas, div, fill, point, size, white,
 };
 use hopline_core::{NearbyDevice, PairOutcome};
 use qrcode::{Color, QrCode};
@@ -13,6 +13,7 @@ use qrcode::{Color, QrCode};
 use super::button::spring_button;
 use super::{Shell, parts};
 use crate::motion;
+use crate::scale::{around_text, text, ui};
 use crate::session::{Notice, Session};
 
 const QR_SIDE: f32 = 196.;
@@ -38,7 +39,7 @@ impl Shell {
         let panel = cx.new(|cx| PairingPanel::new(session, window, cx));
         window.open_dialog(cx, move |dialog, window, cx| {
             let content = rising("pairing-panel", window, cx).child(panel.clone());
-            surface(dialog, "Новое устройство", 560.).child(content)
+            surface(dialog, "Новое устройство", 560., window, cx).child(content)
         });
     }
 
@@ -56,7 +57,7 @@ impl Shell {
                     "Подтвердите сопряжение на «{name}», если там такой же код."
                 ))
                 .child(code_plate(code.clone(), cx));
-            surface(dialog, "Сверьте код", 440.).child(content)
+            surface(dialog, "Сверьте код", 440., window, cx).child(content)
         });
         self.awaited_pairing = Some((device.id.clone(), dialog));
     }
@@ -159,7 +160,7 @@ impl Render for PairingPanel {
                 h_flex()
                     .gap_6()
                     .items_start()
-                    .child(qr_plate(code.as_deref()))
+                    .child(qr_plate(code.as_deref(), cx))
                     .child(
                         v_flex()
                             .flex_1()
@@ -173,15 +174,16 @@ impl Render for PairingPanel {
                             .child(
                                 Input::new(&self.code_input)
                                     .aria_label("Код другого устройства")
-                                    .h(px(40.)),
+                                    .h(around_text(40., cx)),
                             )
                             .child(
-                                parts::supporting("Код действует 5 минут", cx).text_size(px(13.)),
+                                parts::supporting("Код действует 5 минут", cx).text_size(text(13.)),
                             ),
                     ),
             )
             .child(
                 h_flex()
+                    .flex_wrap()
                     .justify_end()
                     .gap_2()
                     .child(spring_button("copy-code", 40., |button| {
@@ -202,19 +204,19 @@ impl Render for PairingPanel {
     }
 }
 
-fn surface(dialog: Dialog, title: &'static str, width: f32) -> Dialog {
+fn surface(dialog: Dialog, title: &'static str, width: f32, window: &Window, cx: &App) -> Dialog {
     dialog
         .title(parts::title(title, 20.))
         .entrance(DialogEntrance::FadeSlide)
         .centered()
-        .w(px(width))
-        .rounded(px(28.))
+        .w(around_text(width, cx).min(window.viewport_size().width - ui(32., cx)))
+        .rounded(ui(28., cx))
         .p_6()
 }
 
 fn rising(id: &'static str, window: &mut Window, cx: &mut App) -> Div {
     let risen = motion::presence(id, true, motion::SPATIAL_FAST, window, cx);
-    div().relative().top(px(CONTENT_TRAVEL * (1. - risen)))
+    div().relative().top(ui(CONTENT_TRAVEL * (1. - risen), cx))
 }
 
 fn instruction(device: &'static str, action: &'static str) -> Div {
@@ -227,20 +229,20 @@ fn code_plate(code: impl Into<SharedString>, cx: &App) -> Div {
     parts::title(code, 26.)
         .mt_4()
         .p_4()
-        .rounded(px(16.))
+        .rounded(ui(16., cx))
         .bg(cx.theme().accent)
         .text_color(cx.theme().accent_foreground)
         .text_center()
 }
 
-fn qr_plate(text: Option<&str>) -> Div {
+fn qr_plate(code: Option<&str>, cx: &App) -> Div {
     div()
-        .size(px(QR_SIDE))
+        .size(ui(QR_SIDE, cx))
         .flex_shrink_0()
-        .p(px(14.))
-        .rounded(px(16.))
+        .p(ui(14., cx))
+        .rounded(ui(16., cx))
         .bg(white())
-        .children(text.and_then(qr_code))
+        .children(code.and_then(qr_code))
 }
 
 fn qr_code(text: &str) -> Option<impl IntoElement + use<>> {

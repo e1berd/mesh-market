@@ -5,7 +5,8 @@ use gpui_kit::component::{Theme, ThemeMode, ThemeSet};
 use gpui_kit::{Anchor, App, Window};
 
 use crate::motion;
-use crate::settings::{Appearance, Settings};
+use crate::scale;
+use crate::settings::{Appearance, Preferences, Settings};
 
 pub const DISPLAY_FONT: &str = "Hopline Display";
 
@@ -38,9 +39,17 @@ pub fn install(cx: &mut App) {
 }
 
 pub fn apply(window: Option<&mut Window>, cx: &mut App) {
-    match Settings::appearance(cx) {
+    match Settings::preferences(cx).appearance {
         Appearance::System => Theme::sync_system_appearance(window, cx),
         Appearance::Light => Theme::change(ThemeMode::Light, window, cx),
         Appearance::Dark => Theme::change(ThemeMode::Dark, window, cx),
     }
+    let text_size = scale::root_text_size(cx);
+    Theme::update(cx, |theme| theme.font_size = text_size);
+    cx.refresh_windows();
+}
+
+pub fn change(preferences: Preferences, window: Option<&mut Window>, cx: &mut App) {
+    Settings::store(preferences, cx);
+    apply(window, cx);
 }

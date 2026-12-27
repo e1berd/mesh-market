@@ -2,7 +2,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use gpui_kit::component::{ActiveTheme, Icon};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Bounds, ElementId, Hsla, PathBuilder, Pixels, Window, canvas, div, point, px};
+use gpui_kit::{App, Bounds, ElementId, Hsla, PathBuilder, Pixels, Window, canvas, div, point};
 use hopline_core::{Device, DeviceKind};
 
 use super::parts;
@@ -18,6 +18,7 @@ const CLOVER: Lobes = Lobes {
     count: 4.,
     depth: 0.09,
 };
+use crate::scale::ui;
 
 #[derive(Clone, Copy)]
 struct Lobes {
@@ -84,7 +85,7 @@ impl RenderOnce for DeviceShape {
             .flex_shrink_0()
             .items_center()
             .justify_center()
-            .size(px(SIDE))
+            .size(ui(SIDE, cx))
             .child(
                 canvas(
                     |_, _, _| {},
@@ -96,7 +97,7 @@ impl RenderOnce for DeviceShape {
             )
             .child(
                 Icon::new(parts::device_icon(self.kind))
-                    .size(px(18.))
+                    .size(ui(18., cx))
                     .text_color(foreground),
             )
     }

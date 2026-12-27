@@ -3,6 +3,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, ElementId, FontWeight, MouseButton, Window, div, px};
 
 use crate::motion;
+use crate::scale::{around_text, ui};
 
 const PRESSED_RADIUS: f32 = 9.;
 
@@ -10,7 +11,15 @@ const PRESSED_RADIUS: f32 = 9.;
 pub struct SpringButton {
     id: ElementId,
     height: f32,
+    is_square: bool,
     button: Button,
+}
+
+impl SpringButton {
+    pub fn square(mut self) -> Self {
+        self.is_square = true;
+        self
+    }
 }
 
 pub fn spring_button(
@@ -20,15 +29,21 @@ pub fn spring_button(
 ) -> SpringButton {
     let id = id.into();
     let button = build(Button::new(id.clone()).font_weight(FontWeight::SEMIBOLD));
-    SpringButton { id, height, button }
+    SpringButton {
+        id,
+        height,
+        is_square: false,
+        button,
+    }
 }
 
 impl RenderOnce for SpringButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let pressed = window.use_keyed_state(motion::child(&self.id, "pressed"), cx, |_, _| false);
-        let resting_radius = self.height / 2.;
+        let height = around_text(self.height, cx);
+        let resting_radius = f32::from(height) / 2.;
         let target = if *pressed.read(cx) {
-            PRESSED_RADIUS
+            f32::from(ui(PRESSED_RADIUS, cx))
         } else {
             resting_radius
         };
@@ -58,7 +73,8 @@ impl RenderOnce for SpringButton {
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| cancel(cx))
             .child(
                 self.button
-                    .h(px(self.height))
+                    .h(height)
+                    .when(self.is_square, |button| button.w(height))
                     .rounded(px(radius.clamp(0., resting_radius))),
             )
     }

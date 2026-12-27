@@ -5,12 +5,13 @@ use gpui_kit::base::MotionReveal;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::{ActiveTheme, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, FontWeight, SharedString, Window, div, px};
+use gpui_kit::{Context, Div, FontWeight, SharedString, Window, div};
 use hopline_core::{Invite, PairRequest};
 
 use super::Shell;
 use super::button::spring_button;
 use super::parts::stable_key;
+use crate::scale::{around_text, ui};
 use crate::{format, motion};
 
 const EXIT_DURATION: Duration = Duration::from_millis(600);
@@ -110,7 +111,7 @@ impl Shell {
                     div()
                         .w_full()
                         .px_3()
-                        .pb(px(10.))
+                        .pb(ui(10., cx))
                         .child(body)
                         .into_any_element(),
                 )
@@ -126,15 +127,15 @@ impl Shell {
         };
         h_flex()
             .w_full()
-            .min_h(px(52.))
+            .min_h(around_text(52., cx))
             .pl_4()
             .pr_2()
             .py_2()
             .gap_3()
-            .rounded(px(16.))
+            .rounded(ui(16., cx))
             .bg(cx.theme().group_box)
             .text_color(cx.theme().group_box_foreground)
-            .child(Icon::new(icon).size(px(20.)))
+            .child(Icon::new(icon).size(ui(20., cx)))
             .child(
                 h_flex()
                     .flex_1()

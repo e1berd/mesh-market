@@ -8,6 +8,7 @@ use gpui_kit::{
 };
 
 use crate::motion;
+use crate::scale::ui;
 
 const HEIGHT: f32 = 10.;
 const STROKE: f32 = 3.;
@@ -54,7 +55,7 @@ impl RenderOnce for WavyProgress {
             .aria_min_numeric_value(0.)
             .aria_max_numeric_value(100.)
             .w_full()
-            .h(px(HEIGHT))
+            .h(ui(HEIGHT, cx))
             .child(
                 canvas(
                     |_, _, _| {},

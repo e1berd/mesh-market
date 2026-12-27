@@ -1,12 +1,14 @@
 mod assets;
 mod format;
 mod motion;
+mod scale;
 mod session;
 mod settings;
 mod speed;
 mod theme;
 mod tray;
 mod view;
+mod zoom;
 
 use anyhow::Result;
 use gpui_kit::component::TitleBar;
@@ -21,9 +23,13 @@ use crate::settings::Settings;
 use crate::tray::TrayCommand;
 use crate::view::Shell;
 
+const DEFAULT_LOG_FILTER: &str = "warn,iroh::protocol=error,gpui::text_system=error";
+
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| DEFAULT_LOG_FILTER.into()),
+        )
         .with_writer(std::io::stderr)
         .init();
 
@@ -37,6 +43,7 @@ fn main() -> Result<()> {
             gpui_kit::init(cx);
             cx.set_global(Settings::load(&config.data_dir));
             theme::install(cx);
+            zoom::install(cx);
 
             let session = cx.new(|cx| Session::start(handle, config, cx));
             if let Some(commands) = tray::spawn() {

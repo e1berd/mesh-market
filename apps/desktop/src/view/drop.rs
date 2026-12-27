@@ -1,11 +1,12 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::{ActiveTheme, Icon, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, DragMoveEvent, ExternalPaths, Stateful, Window, div, px};
+use gpui_kit::{Context, Div, DragMoveEvent, ExternalPaths, Stateful, Window, div};
 use hopline_core::Device;
 
 use super::{Shell, parts};
 use crate::motion;
+use crate::scale::{text, ui};
 use crate::session::Notice;
 
 const TRAVEL: f32 = 28.;
@@ -120,19 +121,19 @@ impl Shell {
                 .inset_0()
                 .items_center()
                 .justify_center()
-                .rounded(px(20.))
+                .rounded(ui(20., cx))
                 .bg(theme.accent)
                 .text_color(theme.accent_foreground)
                 .opacity(opacity.clamp(0., 1.))
                 .child(
                     v_flex()
                         .relative()
-                        .top(px(TRAVEL * (1. - rise)))
+                        .top(ui(TRAVEL * (1. - rise), cx))
                         .items_center()
                         .gap_3()
-                        .child(Icon::new(IconName::ArrowUp).size(px(44.)))
+                        .child(Icon::new(IconName::ArrowUp).size(ui(44., cx)))
                         .child(parts::title(title, 24.))
-                        .child(div().text_size(px(15.)).child(detail)),
+                        .child(div().text_size(text(15.)).child(detail)),
                 ),
         )
     }

@@ -1,14 +1,18 @@
+use std::cell::Cell;
 use std::path::Path;
+use std::rc::Rc;
 
 use futures::FutureExt;
+use gpui_kit::assets::IconName;
 use gpui_kit::{
-    AppContext, Entity, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext,
+    AppContext, Bounds, Entity, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext,
     VisualTestContext, WindowOptions, point, px, size,
 };
 use hopline_core::{Device, DeviceKind, Snapshot};
 use tokio::runtime::Runtime;
 
 use super::Shell;
+use super::menu::MenuItem;
 use crate::session::Session;
 use crate::settings::Settings;
 
@@ -128,4 +132,44 @@ fn leaving_the_window_hides_the_drop_target(cx: &mut TestAppContext) {
         assert!(!shell.is_dragging);
         assert_eq!(shell.drop_target, None);
     });
+}
+
+#[gpui_kit::test]
+fn the_device_menu_works_from_the_keyboard(cx: &mut TestAppContext) {
+    let runtime = Runtime::new().unwrap();
+    let (shell, cx) = open(&["phone"], &runtime, cx);
+    let chosen = Rc::new(Cell::new(0));
+    let entry = |label: &'static str, value: u8| {
+        let chosen = chosen.clone();
+        MenuItem {
+            icon: IconName::Trash,
+            label: label.into(),
+            is_checked: false,
+            is_destructive: false,
+            action: Rc::new(move |_, _, _| chosen.set(value)),
+        }
+    };
+    let entries = vec![entry("first", 1), entry("second", 2)];
+
+    shell.update_in(cx, |shell, window, cx| {
+        shell.open_menu(entries, Bounds::default(), window, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("down down enter");
+
+    assert_eq!(chosen.get(), 2);
+    shell.read_with(cx, |shell, _| assert!(!shell.menu.is_open()));
+}
+
+#[gpui_kit::test]
+fn escape_closes_the_menu_without_choosing(cx: &mut TestAppContext) {
+    let runtime = Runtime::new().unwrap();
+    let (shell, cx) = open(&["phone"], &runtime, cx);
+
+    shell.update_in(cx, |shell, window, cx| {
+        shell.open_menu(Vec::new(), Bounds::default(), window, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("escape");
+    shell.read_with(cx, |shell, _| assert!(!shell.menu.is_open()));
 }

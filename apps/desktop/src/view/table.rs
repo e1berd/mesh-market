@@ -13,14 +13,15 @@ use hopline_core::{Transfer, TransferDirection, TransferState};
 
 use super::Shell;
 use super::button::{SpringButton, spring_button};
+use super::density::Density;
 use super::parts::{self, stable_key};
 use super::wave::WavyProgress;
+use crate::scale::{around_text, text, ui};
 use crate::{format, motion};
 
 const ROW_HEIGHT: f32 = 44.;
 const ENTER_TRAVEL: f32 = 18.;
 const SIZE_WIDTH: f32 = 84.;
-const STATUS_WIDTH: f32 = 176.;
 const ACTION_WIDTH: f32 = 44.;
 const DEVICE_FRACTION: f32 = 0.22;
 const UNMEASURED_ROWS: usize = 24;
@@ -32,7 +33,8 @@ impl Shell {
         if transfers.is_empty() {
             return self.empty_table(cx);
         }
-        let shown = self.rows_in_view(transfers.len());
+        let row_height = around_text(ROW_HEIGHT, cx);
+        let shown = self.rows_in_view(transfers.len(), row_height.into());
         let first = shown.start;
         let rows: Vec<_> = transfers[shown]
             .iter()
@@ -45,7 +47,7 @@ impl Shell {
             .aria_label("Передачи")
             .flex_1()
             .min_h_0()
-            .child(table_header(cx))
+            .child(table_header(self.density, cx))
             .child(
                 div()
                     .id("transfer-rows")
@@ -57,7 +59,7 @@ impl Shell {
                         div()
                             .relative()
                             .w_full()
-                            .h(px(ROW_HEIGHT * transfers.len() as f32))
+                            .h(row_height * transfers.len() as f32)
                             .children(rows),
                     ),
             )
@@ -80,15 +82,15 @@ impl Shell {
             .collect()
     }
 
-    fn rows_in_view(&self, count: usize) -> Range<usize> {
+    fn rows_in_view(&self, count: usize, row_height: f32) -> Range<usize> {
         let viewport = f32::from(self.rows_scroll.bounds().size.height);
         let scrolled = -f32::from(self.rows_scroll.offset().y);
         let capacity = if viewport > 0. {
-            (viewport / ROW_HEIGHT) as usize + 2 * OVERSCAN_ROWS
+            (viewport / row_height) as usize + 2 * OVERSCAN_ROWS
         } else {
             UNMEASURED_ROWS
         };
-        let start = ((scrolled / ROW_HEIGHT) as usize)
+        let start = ((scrolled / row_height) as usize)
             .saturating_sub(OVERSCAN_ROWS)
             .min(count.saturating_sub(capacity));
         start..(start + capacity).min(count)
@@ -102,7 +104,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let key = stable_key(&transfer.id);
-        let slot = index as f32 * ROW_HEIGHT;
+        let slot = index as f32 * f32::from(around_text(ROW_HEIGHT, cx));
         let spring = motion::in_pixels(motion::SPATIAL);
         let top = motion::follow(("row-top", key), slot, spring, window, cx);
         let entered = motion::presence(("row-enter", key), true, motion::SPATIAL, window, cx);
@@ -112,17 +114,17 @@ impl Shell {
             TransferDirection::Outgoing => (IconName::ArrowUp, "Отправка"),
             TransferDirection::Incoming => (IconName::ArrowDown, "Получение"),
         };
-        table_row(("transfer", key))
+        table_row(("transfer", key), cx)
             .aria_label(format!("{name}, {direction_label}, {}", transfer.peer))
             .absolute()
-            .top(px(top + ENTER_TRAVEL * (1. - entered)))
+            .top(px(top) + ui(ENTER_TRAVEL * (1. - entered), cx))
             .opacity(entered.clamp(0., 1.))
             .border_b_1()
             .border_color(cx.theme().border)
             .hover(move |row| row.bg(hover))
             .child(
                 name_cell()
-                    .gap(px(10.))
+                    .gap(ui(10., cx))
                     .child(cell_icon(IconName::File, cx))
                     .child(
                         div()
@@ -132,15 +134,19 @@ impl Shell {
                             .child(name),
                     ),
             )
-            .child(
-                device_cell()
-                    .gap(px(6.))
-                    .child(cell_icon(direction, cx))
-                    .child(div().min_w_0().truncate().child(transfer.peer.clone())),
-            )
-            .child(size_cell().child(format::bytes(transfer.total_bytes)))
+            .when(self.density.shows_device(), |row| {
+                row.child(
+                    device_cell()
+                        .gap(ui(6., cx))
+                        .child(cell_icon(direction, cx))
+                        .child(div().min_w_0().truncate().child(transfer.peer.clone())),
+                )
+            })
+            .when(self.density.shows_size(), |row| {
+                row.child(size_cell(cx).child(format::bytes(transfer.total_bytes)))
+            })
             .child(self.status_cell(key, transfer, cx))
-            .child(action_cell().children(self.transfer_action(key, transfer, cx)))
+            .child(action_cell(cx).children(self.transfer_action(key, transfer, cx)))
     }
 
     fn status_cell(&self, key: u64, transfer: &Transfer, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -157,13 +163,13 @@ impl Shell {
             .id(("status", key))
             .role(Role::Cell)
             .flex_shrink_0()
-            .w(px(STATUS_WIDTH))
+            .w(around_text(self.density.status_width(), cx))
             .pl_4()
             .pr_2()
             .text_color(color)
             .child(div().truncate().child(status))
             .when(is_transferring, |cell| {
-                cell.text_size(px(13.))
+                cell.text_size(text(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(WavyProgress::new(
                         ("progress", key),
@@ -185,7 +191,6 @@ impl Shell {
             move |button: Button| {
                 button
                     .ghost()
-                    .w(px(32.))
                     .icon(icon)
                     .tooltip(label)
                     .accessibility_label(label)
@@ -193,16 +198,22 @@ impl Shell {
         };
         if !transfer.state.is_finished() {
             let id = transfer.id.clone();
-            return Some(spring_button(("cancel", key), 32., |button| {
-                action(IconName::X, "Отменить")(button)
-                    .on_click(cx.listener(move |this, _, _, cx| this.cancel(id.clone(), cx)))
-            }));
+            return Some(
+                spring_button(("cancel", key), 32., |button| {
+                    action(IconName::X, "Отменить")(button)
+                        .on_click(cx.listener(move |this, _, _, cx| this.cancel(id.clone(), cx)))
+                })
+                .square(),
+            );
         }
         if let Some(saved) = transfer.saved_paths.first().cloned() {
-            return Some(spring_button(("reveal", key), 32., |button| {
-                action(IconName::Folder, "Показать в папке")(button)
-                    .on_click(move |_, _, cx| cx.reveal_path(Path::new(&saved)))
-            }));
+            return Some(
+                spring_button(("reveal", key), 32., |button| {
+                    action(IconName::Folder, "Показать в папке")(button)
+                        .on_click(move |_, _, cx| cx.reveal_path(Path::new(&saved)))
+                })
+                .square(),
+            );
         }
         let device_id = transfer.peer_id.clone()?;
         let paths = self.session.read(cx).paths_to_resend(transfer)?;
@@ -214,31 +225,35 @@ impl Shell {
     }
 }
 
-fn table_header(cx: &Context<Shell>) -> Stateful<Div> {
-    table_row("transfer-header")
-        .h(px(34.))
+fn table_header(density: Density, cx: &Context<Shell>) -> Stateful<Div> {
+    table_row("transfer-header", cx)
+        .h(around_text(34., cx))
         .border_b_1()
         .border_color(cx.theme().border)
         .child(name_cell().child(parts::label("Имя", cx)))
-        .child(device_cell().child(parts::label("Устройство", cx)))
-        .child(size_cell().child(parts::label("Размер", cx)))
+        .when(density.shows_device(), |row| {
+            row.child(device_cell().child(parts::label("Устройство", cx)))
+        })
+        .when(density.shows_size(), |row| {
+            row.child(size_cell(cx).child(parts::label("Размер", cx)))
+        })
         .child(
             div()
                 .flex_shrink_0()
-                .w(px(STATUS_WIDTH))
+                .w(around_text(density.status_width(), cx))
                 .pl_4()
                 .child(parts::label("Состояние", cx)),
         )
-        .child(action_cell())
+        .child(action_cell(cx))
 }
 
-fn table_row(id: impl Into<gpui_kit::ElementId>) -> Stateful<Div> {
+fn table_row(id: impl Into<gpui_kit::ElementId>, cx: &Context<Shell>) -> Stateful<Div> {
     h_flex()
         .id(id)
         .role(Role::Row)
         .flex_shrink_0()
         .w_full()
-        .h(px(ROW_HEIGHT))
+        .h(around_text(ROW_HEIGHT, cx))
         .pl_5()
         .pr_3()
 }
@@ -251,20 +266,23 @@ fn device_cell() -> Div {
     h_flex().flex_shrink_0().w(relative(DEVICE_FRACTION)).pr_2()
 }
 
-fn size_cell() -> Div {
+fn size_cell(cx: &Context<Shell>) -> Div {
     h_flex()
         .flex_shrink_0()
-        .w(px(SIZE_WIDTH))
+        .w(around_text(SIZE_WIDTH, cx))
         .justify_end()
         .whitespace_nowrap()
 }
 
-fn action_cell() -> Div {
-    h_flex().flex_shrink_0().w(px(ACTION_WIDTH)).justify_end()
+fn action_cell(cx: &Context<Shell>) -> Div {
+    h_flex()
+        .flex_shrink_0()
+        .w(ui(ACTION_WIDTH, cx))
+        .justify_end()
 }
 
 fn cell_icon(icon: IconName, cx: &Context<Shell>) -> Icon {
     Icon::new(icon)
-        .size(px(17.))
+        .size(ui(17., cx))
         .text_color(cx.theme().muted_foreground)
 }

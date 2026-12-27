@@ -1,26 +1,28 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants;
-use gpui_kit::component::{ActiveTheme, Disableable, Icon, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Div, ExternalPaths, FontWeight, Role, SharedString, Stateful, Window, div,
-    px,
+    Context, Div, ExternalPaths, FontWeight, Role, SharedString, Stateful, Window, div, px,
+    relative,
 };
-use hopline_core::{Device, NearbyDevice};
+use hopline_core::Device;
 
 use super::Shell;
 use super::button::spring_button;
+use super::nearby::nearby_row;
 use super::parts::{self, stable_key};
 use super::shape::DeviceShape;
 use crate::motion;
+use crate::scale::{around_text, text, ui};
 
 pub const SIDEBAR_WIDTH: f32 = 256.;
 
 const GAP: f32 = 2.;
+pub const MAX_WINDOW_SHARE: f32 = 0.4;
 const OVERVIEW_HEIGHT: f32 = 40.;
 const HEADING_HEIGHT: f32 = 46.;
 const DEVICE_HEIGHT: f32 = 52.;
-const FIRST_DEVICE_TOP: f32 = OVERVIEW_HEIGHT + HEADING_HEIGHT + GAP * 2.;
 
 impl Shell {
     pub(super) fn sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -44,10 +46,11 @@ impl Shell {
 
         v_flex()
             .flex_shrink_0()
-            .w(px(SIDEBAR_WIDTH))
+            .w(ui(SIDEBAR_WIDTH, cx))
+            .max_w(relative(MAX_WINDOW_SHARE))
             .h_full()
             .pl_3()
-            .pr(px(10.))
+            .pr(ui(10., cx))
             .pt_1()
             .pb_3()
             .child(
@@ -59,7 +62,7 @@ impl Shell {
                     .child(
                         v_flex()
                             .relative()
-                            .gap(px(GAP))
+                            .gap(ui(GAP, cx))
                             .child(indicator)
                             .child(self.overview_row(running, cx))
                             .child(devices_heading(cx))
@@ -72,7 +75,7 @@ impl Shell {
                                 cx,
                             )
                             .px_3()
-                            .text_size(px(13.)),
+                            .text_size(text(13.)),
                         )
                     })
                     .when(!nearby.is_empty(), |list| {
@@ -84,9 +87,11 @@ impl Shell {
                 parts::supporting(format!("Это устройство: {}", snapshot.me.name), cx)
                     .px_3()
                     .pt_2()
+                    .pb_1()
                     .truncate()
-                    .text_size(px(13.)),
+                    .text_size(text(13.)),
             )
+            .child(self.settings_row(cx))
     }
 
     fn selection_indicator(
@@ -99,52 +104,79 @@ impl Shell {
         let position = highlighted
             .and_then(|selected| devices.iter().position(|device| device.id == *selected));
         let (top, height) = match position {
-            Some(index) => (
-                FIRST_DEVICE_TOP + index as f32 * (DEVICE_HEIGHT + GAP),
-                DEVICE_HEIGHT,
-            ),
-            None => (0., OVERVIEW_HEIGHT),
+            Some(index) => {
+                let before = around_text(OVERVIEW_HEIGHT + HEADING_HEIGHT, cx) + ui(GAP * 2., cx);
+                let stride = around_text(DEVICE_HEIGHT, cx) + ui(GAP, cx);
+                (
+                    before + stride * index as f32,
+                    around_text(DEVICE_HEIGHT, cx),
+                )
+            }
+            None => (px(0.), around_text(OVERVIEW_HEIGHT, cx)),
         };
+        let is_visible = !self.is_settings_open || self.drop_target.is_some();
+        let opacity = motion::follow(
+            "indicator-opacity",
+            f32::from(u8::from(is_visible)),
+            motion::EFFECTS,
+            window,
+            cx,
+        );
         let spring = motion::in_pixels(motion::SPATIAL);
-        let top = motion::follow("indicator-top", top, spring, window, cx);
-        let height = motion::follow("indicator-height", height, spring, window, cx);
+        let top = motion::follow("indicator-top", top.into(), spring, window, cx);
+        let height = motion::follow("indicator-height", height.into(), spring, window, cx);
         div()
             .absolute()
             .left_0()
             .right_0()
             .top(px(top))
             .h(px(height))
-            .rounded(px(16.))
+            .opacity(opacity.clamp(0., 1.))
+            .rounded(ui(16., cx))
             .bg(cx.theme().accent)
     }
 
     fn overview_row(&self, running: usize, cx: &mut Context<Self>) -> Stateful<Div> {
-        let is_selected = self.selected.is_none();
+        let is_selected = self.selected.is_none() && !self.is_settings_open;
         row("overview".into(), "Все передачи".into(), is_selected, cx)
-            .h(px(OVERVIEW_HEIGHT))
+            .h(around_text(OVERVIEW_HEIGHT, cx))
             .px_3()
             .gap_3()
             .on_click(cx.listener(|this, _, _, cx| this.select(None, cx)))
-            .child(Icon::new(IconName::ArrowUpDown).size(px(18.)))
+            .child(Icon::new(IconName::ArrowUpDown).size(ui(18., cx)))
             .child(
                 div()
                     .flex_1()
+                    .min_w_0()
+                    .truncate()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("Все передачи"),
             )
             .when(running > 0, |row| {
                 row.child(
                     div()
-                        .text_size(px(12.))
+                        .text_size(text(12.))
                         .font_weight(FontWeight::BOLD)
                         .child(running.to_string()),
                 )
             })
     }
 
+    fn settings_row(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+        let is_selected = self.is_settings_open;
+        row("open-settings".into(), "Настройки".into(), is_selected, cx)
+            .h(around_text(OVERVIEW_HEIGHT, cx))
+            .px_3()
+            .gap_3()
+            .when(is_selected, |row| row.bg(cx.theme().accent))
+            .on_click(cx.listener(|this, _, _, cx| this.open_settings(cx)))
+            .child(Icon::new(IconName::Settings).size(ui(18., cx)))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child("Настройки"))
+    }
+
     fn device_row(&self, device: &Device, cx: &mut Context<Self>) -> Stateful<Div> {
         let key = stable_key(&device.id);
-        let is_selected = self.selected.as_ref() == Some(&device.id);
+        let is_selected = self.selected.as_ref() == Some(&device.id) && !self.is_settings_open;
         let is_drop_target = self.drop_target.as_ref() == Some(&device.id);
         let (picked, dropped_on) = (device.id.clone(), device.id.clone());
         let status = if is_drop_target {
@@ -154,10 +186,10 @@ impl Shell {
         };
         let id = ("device", key).into();
         let row = row(id, device.name.clone().into(), is_selected, cx)
-            .h(px(DEVICE_HEIGHT))
+            .h(around_text(DEVICE_HEIGHT, cx))
             .pl_2()
             .pr_3()
-            .gap(px(10.))
+            .gap(ui(10., cx))
             .on_click(cx.listener(move |this, _, _, cx| this.select(Some(picked.clone()), cx)))
             .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
                 cx.stop_propagation();
@@ -175,7 +207,7 @@ impl Shell {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(device.name.clone()),
                     )
-                    .child(div().truncate().text_size(px(12.5)).child(status)),
+                    .child(div().truncate().text_size(text(12.5)).child(status)),
             )
     }
 }
@@ -200,7 +232,7 @@ fn row(
         .relative()
         .flex_shrink_0()
         .w_full()
-        .rounded(px(16.))
+        .rounded(ui(16., cx))
         .border_2()
         .border_color(gpui_kit::transparent_black())
         .cursor_pointer()
@@ -217,58 +249,27 @@ fn row(
 
 fn devices_heading(cx: &mut Context<Shell>) -> Div {
     h_flex()
-        .h(px(HEADING_HEIGHT))
+        .h(around_text(HEADING_HEIGHT, cx))
         .flex_shrink_0()
-        .pt(px(10.))
+        .pt(ui(10., cx))
         .pl_3()
         .pr_1()
         .justify_between()
-        .child(parts::label("Мои устройства", cx))
-        .child(spring_button("add-device", 32., |button| {
-            button
-                .ghost()
-                .w(px(32.))
-                .icon(IconName::Plus)
-                .tooltip("Добавить устройство")
-                .accessibility_label("Добавить устройство")
-                .on_click(cx.listener(|this, _, window, cx| this.open_pairing(window, cx)))
-        }))
-}
-
-fn nearby_row(device: &NearbyDevice, cx: &mut Context<Shell>) -> AnyElement {
-    let target = device.clone();
-    let label = if device.requested {
-        "Ждём"
-    } else {
-        "Сопрячь"
-    };
-    h_flex()
-        .h(px(48.))
-        .flex_shrink_0()
-        .pl_3()
-        .pr_1()
-        .gap(px(10.))
-        .child(Icon::new(parts::device_icon(device.kind)).size(px(20.)))
         .child(
-            div()
+            parts::label("Мои устройства", cx)
                 .flex_1()
                 .min_w_0()
-                .truncate()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(device.name.clone()),
+                .truncate(),
         )
-        .child(spring_button(
-            ("pair", stable_key(&device.id)),
-            32.,
-            |button| {
+        .child(
+            spring_button("add-device", 32., |button| {
                 button
-                    .secondary()
-                    .label(label)
-                    .disabled(device.requested)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.request_pairing(&target, window, cx);
-                    }))
-            },
-        ))
-        .into_any_element()
+                    .ghost()
+                    .icon(IconName::Plus)
+                    .tooltip("Добавить устройство")
+                    .accessibility_label("Добавить устройство")
+                    .on_click(cx.listener(|this, _, window, cx| this.open_pairing(window, cx)))
+            })
+            .square(),
+        )
 }

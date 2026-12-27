@@ -1,11 +1,16 @@
 mod actions;
 mod banners;
 mod button;
+mod density;
 mod drop;
 mod empty;
 mod header;
+mod menu;
+mod nearby;
 mod pairing;
 mod parts;
+mod segments;
+mod settings;
 mod shape;
 mod sidebar;
 mod table;
@@ -14,14 +19,20 @@ mod tests;
 mod toolbar;
 mod wave;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::{ActiveTheme, WindowExt, dialog::DialogId, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, Entity, ScrollHandle, Subscription, Window, px};
+use gpui_kit::{Bounds, Context, Div, Entity, Pixels, ScrollHandle, Subscription, Window};
 use hopline_core::Device;
 
 use self::banners::Banner;
+use self::density::Density;
+use self::menu::Menu;
+use crate::scale::{text, ui};
 use crate::session::{Notice, Session, Status};
 use crate::theme;
 
@@ -29,6 +40,10 @@ pub struct Shell {
     session: Entity<Session>,
     search: Entity<InputState>,
     selected: Option<String>,
+    is_settings_open: bool,
+    density: Density,
+    menu: Menu,
+    menu_button: Rc<Cell<Bounds<Pixels>>>,
     banners: Vec<Banner>,
     is_dragging: bool,
     drop_target: Option<String>,
@@ -61,6 +76,10 @@ impl Shell {
             session,
             search,
             selected: None,
+            is_settings_open: false,
+            density: Density::Full,
+            menu: Menu::new(cx),
+            menu_button: Rc::default(),
             banners: Vec::new(),
             is_dragging: false,
             drop_target: None,
@@ -80,7 +99,13 @@ impl Shell {
 
     fn select(&mut self, device_id: Option<String>, cx: &mut Context<Self>) {
         self.selected = device_id;
+        self.is_settings_open = false;
         self.rows_scroll.scroll_to_top_of_item(0);
+        cx.notify();
+    }
+
+    fn open_settings(&mut self, cx: &mut Context<Self>) {
+        self.is_settings_open = true;
         cx.notify();
     }
 
@@ -97,8 +122,13 @@ impl Shell {
             .min_w_0()
             .h_full()
             .overflow_hidden()
-            .rounded(px(20.))
+            .rounded(ui(20., cx))
             .bg(cx.theme().background);
+        if self.is_settings_open {
+            return pane
+                .child(self.settings_page(cx))
+                .children(self.drop_overlay(window, cx));
+        }
         match &self.session.read(cx).status {
             Status::Starting => pane.child(parts::empty(
                 "Запускаем Hopline",
@@ -120,12 +150,14 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.density = Density::for_window(window.viewport_size().width, cx);
         let sidebar = self.sidebar(window, cx);
         let pane = self.pane(window, cx);
+        let menu = self.menu_layer(window, cx);
         self.track_file_drag(v_flex().size_full(), cx)
             .bg(cx.theme().sidebar)
             .text_color(cx.theme().foreground)
-            .text_size(px(14.))
+            .text_size(text(14.))
             .child(self.toolbar(cx))
             .child(
                 h_flex()
@@ -137,5 +169,6 @@ impl Render for Shell {
                     .child(sidebar)
                     .child(pane),
             )
+            .children(menu)
     }
 }

@@ -9,6 +9,7 @@ icon_assets!(
         ArrowDown,
         ArrowUp,
         ArrowUpDown,
+        Check,
         EllipsisVertical,
         File,
         Folder,
@@ -18,9 +19,12 @@ icon_assets!(
         Plus,
         RotateCw,
         Search,
+        Settings,
+        ShieldCheck,
         Smartphone,
         Sun,
         SunMoon,
+        Trash,
         TriangleAlert,
         X
     ]

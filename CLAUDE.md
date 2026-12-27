@@ -51,8 +51,16 @@ corner radii ~28px, stadium buttons), bold and large emphasized type, spring mot
 - Layout approved by the user: devices on the left, a dense transfer table on the right, mouse first.
 - Motion uses the M3 Expressive springs in `apps/desktop/src/motion.rs` (same stiffness and damping
   as `motor`): `follow` for a changing value, `presence` for something that appears or leaves.
+- Sizes go through `apps/desktop/src/scale.rs`, never raw `px`: `ui` for geometry, `text` for type,
+  `around_text` for boxes that hold text. The root font size carries both user scales.
+- Menus are ours (`view/menu.rs`); the gpui-component dropdowns were rejected by the user.
 - Action buttons go through `spring_button`. Colors live only in `apps/desktop/themes/hopline.json`.
 - `apps/desktop/fonts` are static cuts of Roboto Flex (SIL OFL), renamed to `Hopline Text/Display`.
+
+## Logs
+- The desktop hides `iroh::protocol` warnings by default. "accepting failed: authentication failed" is
+  a late handshake retransmission for a connection this side already dropped, not a pairing failure.
+  Run with `RUST_LOG=warn` to see everything.
 
 ## Sync rules (when it is built)
 Known failures of the old engine that must not return: a missing folder read as mass deletion,
