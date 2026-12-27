@@ -3,6 +3,8 @@ use agent::pairing::PairRequest as AgentPairRequest;
 use agent::registry::{Direction, TransferRecord, TransferStatus};
 use engine::{DeviceInfo, NearbyDevice as EngineNearbyDevice, PairedDeviceInfo};
 
+use crate::pair_code;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DeviceKind {
     Phone,
@@ -32,6 +34,7 @@ pub struct Device {
     pub name: String,
     pub kind: DeviceKind,
     pub online: bool,
+    pub nearby: bool,
     pub trusted: bool,
 }
 
@@ -94,10 +97,12 @@ pub struct Transfer {
     pub id: String,
     pub direction: TransferDirection,
     pub state: TransferState,
+    pub peer_id: Option<String>,
     pub peer: String,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
     pub done_bytes: u64,
+    pub updated_at_ms: u64,
     pub saved_paths: Vec<String>,
     pub error: Option<String>,
 }
@@ -129,23 +134,24 @@ impl From<DeviceInfo> for Identity {
     }
 }
 
-impl From<PairedDeviceInfo> for Device {
-    fn from(info: PairedDeviceInfo) -> Self {
+impl Device {
+    pub(crate) fn new(info: PairedDeviceInfo, nearby: bool) -> Self {
         Self {
             kind: DeviceKind::from_os(&info.os),
             id: info.endpoint_id,
             name: info.display_name,
             online: info.online,
+            nearby,
             trusted: info.trusted,
         }
     }
 }
 
 impl NearbyDevice {
-    pub(crate) fn new(device: EngineNearbyDevice, requested: bool) -> Option<Self> {
+    pub(crate) fn new(me: &str, device: EngineNearbyDevice, requested: bool) -> Option<Self> {
         Some(Self {
             name: device.display_name?,
-            code: agent::devices::id_label(&device.endpoint_id),
+            code: pair_code::between(me, &device.endpoint_id),
             kind: DeviceKind::from_os(device.os.as_deref().unwrap_or_default()),
             id: device.endpoint_id,
             requested,
@@ -153,10 +159,10 @@ impl NearbyDevice {
     }
 }
 
-impl From<AgentPairRequest> for PairRequest {
-    fn from(request: AgentPairRequest) -> Self {
+impl PairRequest {
+    pub(crate) fn new(me: &str, request: AgentPairRequest) -> Self {
         Self {
-            code: agent::devices::id_label(&request.endpoint_id),
+            code: pair_code::between(me, &request.endpoint_id),
             device_id: request.endpoint_id,
             name: request.sender_name,
         }
@@ -196,6 +202,10 @@ impl From<TransferStatus> for TransferState {
 
 impl From<TransferRecord> for Transfer {
     fn from(record: TransferRecord) -> Self {
+        let (peer_id, peer) = match record.peer {
+            Some(peer) => (peer.endpoint_id, peer.name.unwrap_or_default()),
+            None => (None, String::new()),
+        };
         Self {
             id: record.id,
             direction: match record.direction {
@@ -203,10 +213,12 @@ impl From<TransferRecord> for Transfer {
                 Direction::Inbound => TransferDirection::Incoming,
             },
             state: record.status.into(),
-            peer: record.peer.and_then(|peer| peer.name).unwrap_or_default(),
+            peer_id,
+            peer,
             file_names: record.file_names,
             total_bytes: record.total_bytes,
             done_bytes: record.bytes_done,
+            updated_at_ms: record.updated_at_ms,
             saved_paths: record
                 .saved_paths
                 .iter()

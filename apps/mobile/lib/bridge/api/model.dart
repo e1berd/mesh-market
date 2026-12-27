@@ -12,6 +12,7 @@ class Device {
   final String name;
   final DeviceKind kind;
   final bool online;
+  final bool nearby;
   final bool trusted;
 
   const Device({
@@ -19,6 +20,7 @@ class Device {
     required this.name,
     required this.kind,
     required this.online,
+    required this.nearby,
     required this.trusted,
   });
 
@@ -28,6 +30,7 @@ class Device {
       name.hashCode ^
       kind.hashCode ^
       online.hashCode ^
+      nearby.hashCode ^
       trusted.hashCode;
 
   @override
@@ -39,6 +42,7 @@ class Device {
           name == other.name &&
           kind == other.kind &&
           online == other.online &&
+          nearby == other.nearby &&
           trusted == other.trusted;
 }
 
@@ -207,10 +211,12 @@ class Transfer {
   final String id;
   final TransferDirection direction;
   final TransferState state;
+  final String? peerId;
   final String peer;
   final List<String> fileNames;
   final int totalBytes;
   final int doneBytes;
+  final int updatedAtMs;
   final List<String> savedPaths;
   final String? error;
 
@@ -218,10 +224,12 @@ class Transfer {
     required this.id,
     required this.direction,
     required this.state,
+    this.peerId,
     required this.peer,
     required this.fileNames,
     required this.totalBytes,
     required this.doneBytes,
+    required this.updatedAtMs,
     required this.savedPaths,
     this.error,
   });
@@ -231,10 +239,12 @@ class Transfer {
       id.hashCode ^
       direction.hashCode ^
       state.hashCode ^
+      peerId.hashCode ^
       peer.hashCode ^
       fileNames.hashCode ^
       totalBytes.hashCode ^
       doneBytes.hashCode ^
+      updatedAtMs.hashCode ^
       savedPaths.hashCode ^
       error.hashCode;
 
@@ -246,10 +256,12 @@ class Transfer {
           id == other.id &&
           direction == other.direction &&
           state == other.state &&
+          peerId == other.peerId &&
           peer == other.peer &&
           fileNames == other.fileNames &&
           totalBytes == other.totalBytes &&
           doneBytes == other.doneBytes &&
+          updatedAtMs == other.updatedAtMs &&
           savedPaths == other.savedPaths &&
           error == other.error;
 }

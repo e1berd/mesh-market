@@ -949,6 +949,7 @@ const _: fn() = || {
         let _: String = Device.name;
         let _: crate::api::model::DeviceKind = Device.kind;
         let _: bool = Device.online;
+        let _: bool = Device.nearby;
         let _: bool = Device.trusted;
     }
     {
@@ -994,10 +995,12 @@ const _: fn() = || {
         let _: String = Transfer.id;
         let _: crate::api::model::TransferDirection = Transfer.direction;
         let _: crate::api::model::TransferState = Transfer.state;
+        let _: Option<String> = Transfer.peer_id;
         let _: String = Transfer.peer;
         let _: Vec<String> = Transfer.file_names;
         let _: u64 = Transfer.total_bytes;
         let _: u64 = Transfer.done_bytes;
+        let _: u64 = Transfer.updated_at_ms;
         let _: Vec<String> = Transfer.saved_paths;
         let _: Option<String> = Transfer.error;
     }
@@ -1069,12 +1072,14 @@ impl SseDecode for crate::api::model::Device {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_kind = <crate::api::model::DeviceKind>::sse_decode(deserializer);
         let mut var_online = <bool>::sse_decode(deserializer);
+        let mut var_nearby = <bool>::sse_decode(deserializer);
         let mut var_trusted = <bool>::sse_decode(deserializer);
         return crate::api::model::Device {
             id: var_id,
             name: var_name,
             kind: var_kind,
             online: var_online,
+            nearby: var_nearby,
             trusted: var_trusted,
         };
     }
@@ -1299,20 +1304,24 @@ impl SseDecode for crate::api::model::Transfer {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_direction = <crate::api::model::TransferDirection>::sse_decode(deserializer);
         let mut var_state = <crate::api::model::TransferState>::sse_decode(deserializer);
+        let mut var_peerId = <Option<String>>::sse_decode(deserializer);
         let mut var_peer = <String>::sse_decode(deserializer);
         let mut var_fileNames = <Vec<String>>::sse_decode(deserializer);
         let mut var_totalBytes = <u64>::sse_decode(deserializer);
         let mut var_doneBytes = <u64>::sse_decode(deserializer);
+        let mut var_updatedAtMs = <u64>::sse_decode(deserializer);
         let mut var_savedPaths = <Vec<String>>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
         return crate::api::model::Transfer {
             id: var_id,
             direction: var_direction,
             state: var_state,
+            peer_id: var_peerId,
             peer: var_peer,
             file_names: var_fileNames,
             total_bytes: var_totalBytes,
             done_bytes: var_doneBytes,
+            updated_at_ms: var_updatedAtMs,
             saved_paths: var_savedPaths,
             error: var_error,
         };
@@ -1449,6 +1458,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::Device> {
             self.0.name.into_into_dart().into_dart(),
             self.0.kind.into_into_dart().into_dart(),
             self.0.online.into_into_dart().into_dart(),
+            self.0.nearby.into_into_dart().into_dart(),
             self.0.trusted.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -1633,10 +1643,12 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::Transfer> {
             self.0.id.into_into_dart().into_dart(),
             self.0.direction.into_into_dart().into_dart(),
             self.0.state.into_into_dart().into_dart(),
+            self.0.peer_id.into_into_dart().into_dart(),
             self.0.peer.into_into_dart().into_dart(),
             self.0.file_names.into_into_dart().into_dart(),
             self.0.total_bytes.into_into_dart().into_dart(),
             self.0.done_bytes.into_into_dart().into_dart(),
+            self.0.updated_at_ms.into_into_dart().into_dart(),
             self.0.saved_paths.into_into_dart().into_dart(),
             self.0.error.into_into_dart().into_dart(),
         ]
@@ -1760,6 +1772,7 @@ impl SseEncode for crate::api::model::Device {
         <String>::sse_encode(self.name, serializer);
         <crate::api::model::DeviceKind>::sse_encode(self.kind, serializer);
         <bool>::sse_encode(self.online, serializer);
+        <bool>::sse_encode(self.nearby, serializer);
         <bool>::sse_encode(self.trusted, serializer);
     }
 }
@@ -1943,10 +1956,12 @@ impl SseEncode for crate::api::model::Transfer {
         <String>::sse_encode(self.id, serializer);
         <crate::api::model::TransferDirection>::sse_encode(self.direction, serializer);
         <crate::api::model::TransferState>::sse_encode(self.state, serializer);
+        <Option<String>>::sse_encode(self.peer_id, serializer);
         <String>::sse_encode(self.peer, serializer);
         <Vec<String>>::sse_encode(self.file_names, serializer);
         <u64>::sse_encode(self.total_bytes, serializer);
         <u64>::sse_encode(self.done_bytes, serializer);
+        <u64>::sse_encode(self.updated_at_ms, serializer);
         <Vec<String>>::sse_encode(self.saved_paths, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
     }

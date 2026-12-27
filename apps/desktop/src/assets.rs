@@ -9,12 +9,20 @@ icon_assets!(
         ArrowDown,
         ArrowUp,
         ArrowUpDown,
-        Ellipsis,
+        EllipsisVertical,
+        File,
+        Folder,
         LoaderCircle,
         Monitor,
+        Moon,
         Plus,
+        RotateCw,
+        Search,
         Smartphone,
-        TriangleAlert
+        Sun,
+        SunMoon,
+        TriangleAlert,
+        X
     ]
 );
 

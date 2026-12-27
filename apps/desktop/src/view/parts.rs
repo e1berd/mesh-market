@@ -1,99 +1,44 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use gpui_kit::assets::IconName;
-use gpui_kit::component::{ActiveTheme, Icon, Sizable, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Div, FontWeight, SharedString, div, px};
 use hopline_core::DeviceKind;
 
-pub fn page_title(title: &'static str) -> Div {
+use crate::theme::DISPLAY_FONT;
+
+pub fn title(text: impl Into<SharedString>, size: f32) -> Div {
     div()
-        .text_size(px(30.))
-        .line_height(px(38.))
+        .font_family(DISPLAY_FONT)
         .font_weight(FontWeight::BOLD)
-        .child(title)
+        .text_size(px(size))
+        .line_height(px(size * 1.25))
+        .child(text.into())
 }
 
-pub fn section(title: &'static str, cx: &App) -> Div {
-    v_flex().gap_2().child(
-        div()
-            .px_2()
-            .text_sm()
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(cx.theme().primary)
-            .child(title),
-    )
+pub fn supporting(text: impl Into<SharedString>, cx: &App) -> Div {
+    div()
+        .text_color(cx.theme().muted_foreground)
+        .child(text.into())
 }
 
-pub fn card(cx: &App) -> Div {
-    v_flex()
-        .w_full()
-        .p_4()
-        .gap_3()
-        .rounded(px(24.))
-        .bg(cx.theme().muted)
+pub fn label(text: impl Into<SharedString>, cx: &App) -> Div {
+    supporting(text, cx)
+        .text_size(px(13.))
+        .font_weight(FontWeight::SEMIBOLD)
 }
 
-pub fn badge(icon: IconName, is_prominent: bool, cx: &App) -> Div {
-    let theme = cx.theme();
-    let (background, foreground) = if is_prominent {
-        (theme.primary, theme.primary_foreground)
-    } else {
-        (theme.accent, theme.accent_foreground)
-    };
-    h_flex()
-        .size(px(48.))
-        .flex_shrink_0()
-        .justify_center()
-        .rounded(px(16.))
-        .bg(background)
-        .text_color(foreground)
-        .child(Icon::new(icon).large())
-}
-
-pub fn heading(title: impl Into<SharedString>, detail: impl Into<SharedString>, cx: &App) -> Div {
+pub fn empty(heading: impl Into<SharedString>, detail: impl Into<SharedString>, cx: &App) -> Div {
     v_flex()
         .flex_1()
-        .min_w_0()
-        .child(
-            div()
-                .truncate()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(title.into()),
-        )
-        .child(
-            div()
-                .truncate()
-                .text_sm()
-                .text_color(cx.theme().muted_foreground)
-                .child(detail.into()),
-        )
-}
-
-pub fn empty(
-    icon: IconName,
-    title: &'static str,
-    detail: impl Into<SharedString>,
-    cx: &App,
-) -> Div {
-    v_flex()
-        .w_full()
-        .py_12()
-        .gap_3()
+        .p_6()
+        .gap_2()
         .items_center()
+        .justify_center()
         .text_center()
-        .child(badge(icon, false, cx))
-        .child(
-            div()
-                .text_lg()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(title),
-        )
-        .child(
-            div()
-                .max_w(px(420.))
-                .text_sm()
-                .text_color(cx.theme().muted_foreground)
-                .child(detail.into()),
-        )
+        .child(title(heading, 18.))
+        .child(supporting(detail, cx).max_w(px(360.)))
 }
 
 pub fn device_icon(kind: DeviceKind) -> IconName {
@@ -101,4 +46,10 @@ pub fn device_icon(kind: DeviceKind) -> IconName {
         DeviceKind::Phone => IconName::Smartphone,
         DeviceKind::Computer => IconName::Monitor,
     }
+}
+
+pub fn stable_key(id: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    id.hash(&mut hasher);
+    hasher.finish()
 }

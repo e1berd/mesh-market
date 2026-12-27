@@ -6,7 +6,7 @@ use agent::AgentService;
 use tokio::sync::watch;
 use tokio::time::{MissedTickBehavior, interval};
 
-use crate::model::{NearbyDevice, Snapshot};
+use crate::model::{Device, Identity, NearbyDevice, PairRequest, Snapshot};
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
@@ -24,12 +24,22 @@ pub(crate) async fn capture(service: &AgentService) -> Snapshot {
         .map(|request| request.endpoint_id.to_lowercase())
         .collect();
 
+    let me: Identity = service.identity().into();
+    let paired_nearby: HashSet<String> = service
+        .paired_nearby()
+        .await
+        .into_iter()
+        .map(|id| id.to_lowercase())
+        .collect();
+
     Snapshot {
-        me: service.identity().into(),
         devices: devices
             .into_iter()
             .filter(|device| device.pairing_status.is_active())
-            .map(Into::into)
+            .map(|device| {
+                let is_nearby = paired_nearby.contains(&device.endpoint_id.to_lowercase());
+                Device::new(device, is_nearby)
+            })
             .collect(),
         nearby: service
             .list_nearby()
@@ -37,16 +47,21 @@ pub(crate) async fn capture(service: &AgentService) -> Snapshot {
             .into_iter()
             .filter_map(|device| {
                 let is_requested = requested.contains(&device.endpoint_id.to_lowercase());
-                NearbyDevice::new(device, is_requested)
+                NearbyDevice::new(&me.id, device, is_requested)
             })
             .collect(),
-        pair_requests: requests.incoming.into_iter().map(Into::into).collect(),
+        pair_requests: requests
+            .incoming
+            .into_iter()
+            .map(|request| PairRequest::new(&me.id, request))
+            .collect(),
         invites: service
             .list_incoming()
             .into_iter()
             .map(Into::into)
             .collect(),
         transfers: newest_first(service),
+        me,
     }
 }
 

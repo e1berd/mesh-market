@@ -47,6 +47,13 @@ corner radii ~28px, stadium buttons), bold and large emphasized type, spring mot
 - Motion uses `motor` 2 through `lib/ui/widgets/springs.dart`, which honours reduced motion.
 - `flutter analyze` crashes when the project path has non-ASCII characters; use `dart analyze`.
 
+## Desktop UI
+- Layout approved by the user: devices on the left, a dense transfer table on the right, mouse first.
+- Motion uses the M3 Expressive springs in `apps/desktop/src/motion.rs` (same stiffness and damping
+  as `motor`): `follow` for a changing value, `presence` for something that appears or leaves.
+- Action buttons go through `spring_button`. Colors live only in `apps/desktop/themes/hopline.json`.
+- `apps/desktop/fonts` are static cuts of Roboto Flex (SIL OFL), renamed to `Hopline Text/Display`.
+
 ## Sync rules (when it is built)
 Known failures of the old engine that must not return: a missing folder read as mass deletion,
 remote deletes applied over concurrent edits, conflicts that leave the original path diverged,

@@ -1,152 +1,90 @@
-use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::clipboard::Clipboard;
-use gpui_kit::component::input::Input;
-use gpui_kit::component::{ActiveTheme, Disableable, h_flex, v_flex};
+use gpui_kit::component::button::ButtonVariants;
+use gpui_kit::component::dialog::{Dialog, DialogEntrance};
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::{ActiveTheme, WindowExt, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Bounds, Context, Div, black, canvas, div, fill, point, px, size, white};
+use gpui_kit::{
+    App, Bounds, ClipboardItem, Context, Div, Entity, FontWeight, SharedString, Subscription,
+    Window, black, canvas, div, fill, point, px, size, white,
+};
 use hopline_core::{NearbyDevice, PairOutcome};
 use qrcode::{Color, QrCode};
 
-use super::devices::stable_key;
+use super::button::spring_button;
 use super::{Shell, parts};
-use crate::session::Notice;
+use crate::motion;
+use crate::session::{Notice, Session};
 
-const QR_SIDE: f32 = 184.;
+const QR_SIDE: f32 = 196.;
+const CONTENT_TRAVEL: f32 = 24.;
+
+struct PairingPanel {
+    session: Entity<Session>,
+    code_input: Entity<InputState>,
+    is_copied: bool,
+    _subscriptions: [Subscription; 2],
+}
 
 impl Shell {
-    pub(super) fn pairing_toggle(&self, cx: &mut Context<Self>) -> Button {
-        let label = if self.is_pairing_open {
-            "Закрыть"
-        } else {
-            "Добавить устройство"
-        };
-        Button::new("pairing-toggle")
-            .label(label)
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_pairing(cx)))
-    }
-
-    fn toggle_pairing(&mut self, cx: &mut Context<Self>) {
-        self.is_pairing_open = !self.is_pairing_open;
-        let is_open = self.is_pairing_open;
-        self.session.update(cx, |session, cx| {
+    pub(super) fn open_pairing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let session = self.session.clone();
+        session.update(cx, |session, cx| {
             session.run(
-                move |node| async move {
-                    if is_open {
-                        return node.open_pairing().await.map(Some);
-                    }
-                    node.close_pairing().await;
-                    Ok(None)
-                },
-                |session, code, _| session.pairing_code = code,
+                |node| async move { node.open_pairing().await },
+                |session, code, _| session.pairing_code = Some(code),
                 cx,
             );
         });
-        cx.notify();
-    }
-
-    pub(super) fn pairing_card(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let code = self.session.read(cx).pairing_code.clone();
-        parts::card(cx).child(
-            h_flex()
-                .gap_5()
-                .items_start()
-                .children(code.as_deref().and_then(qr_code))
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap_3()
-                        .child(parts::heading(
-                            "Сканируйте код телефоном",
-                            "Код действует 5 минут",
-                            cx,
-                        ))
-                        .children(code.map(|code| {
-                            h_flex()
-                                .gap_2()
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_sm()
-                                        .text_color(cx.theme().muted_foreground)
-                                        .child(code.clone()),
-                                )
-                                .child(Clipboard::new("copy-code").value(code))
-                        }))
-                        .child(Input::new(&self.code_input))
-                        .child(
-                            Button::new("join")
-                                .primary()
-                                .label("Подключиться по коду")
-                                .on_click(cx.listener(|this, _, _, cx| this.join(cx))),
-                        ),
-                ),
-        )
-    }
-
-    fn join(&mut self, cx: &mut Context<Self>) {
-        let code = self.code_input.read(cx).value().to_string();
-        self.session.update(cx, |session, cx| {
-            session.run(
-                move |node| async move { node.join(&code).await },
-                |_, _, cx| cx.emit(Notice::Success("Устройство сопряжено".into())),
-                cx,
-            );
+        let panel = cx.new(|cx| PairingPanel::new(session, window, cx));
+        window.open_dialog(cx, move |dialog, window, cx| {
+            let content = rising("pairing-panel", window, cx).child(panel.clone());
+            surface(dialog, "Новое устройство", 560.).child(content)
         });
     }
 
-    pub(super) fn nearby(&self, devices: &[NearbyDevice], cx: &mut Context<Self>) -> Option<Div> {
-        if devices.is_empty() {
-            return None;
-        }
-        let cards: Vec<_> = devices
-            .iter()
-            .map(|device| self.nearby_card(device, cx).into_any_element())
-            .collect();
-        Some(parts::section("Рядом", cx).children(cards))
-    }
-
-    fn nearby_card(&self, device: &NearbyDevice, cx: &mut Context<Self>) -> Div {
-        let id = device.id.clone();
-        let label = if device.requested {
-            "Ждём ответа"
-        } else {
-            "Сопрячь"
-        };
-        parts::card(cx).child(
-            h_flex()
-                .gap_4()
-                .child(parts::badge(parts::device_icon(device.kind), false, cx))
-                .child(parts::heading(
-                    device.name.clone(),
-                    format!("Проверочный код {}", device.code),
-                    cx,
+    pub(super) fn request_pairing(
+        &mut self,
+        device: &NearbyDevice,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.pair(device.id.clone(), cx);
+        let (name, code) = (device.name.clone(), device.code.clone());
+        let dialog = window.open_dialog(cx, move |dialog, window, cx| {
+            let content = rising("pairing-code", window, cx)
+                .child(format!(
+                    "Подтвердите сопряжение на «{name}», если там такой же код."
                 ))
-                .child(
-                    Button::new(("pair", stable_key(&id)))
-                        .icon(IconName::Plus)
-                        .label(label)
-                        .disabled(device.requested)
-                        .on_click(cx.listener(move |this, _, _, cx| this.pair(id.clone(), cx))),
-                ),
-        )
+                .child(code_plate(code.clone(), cx));
+            surface(dialog, "Сверьте код", 440.).child(content)
+        });
+        self.awaited_pairing = Some((device.id.clone(), dialog));
+    }
+
+    pub(super) fn finish_pairing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((device_id, dialog)) = self.awaited_pairing.clone() else {
+            return;
+        };
+        let devices = &self.session.read(cx).snapshot.devices;
+        if devices.iter().any(|device| device.id == device_id) {
+            self.awaited_pairing = None;
+            window.close_dialog_by_id(dialog, cx);
+            self.select(Some(device_id), cx);
+        }
     }
 
     pub(super) fn pair(&mut self, device_id: String, cx: &mut Context<Self>) {
         self.session.update(cx, |session, cx| {
             session.run(
                 move |node| async move { node.pair_nearby(&device_id).await },
-                |_, outcome, cx| {
-                    cx.emit(match outcome {
-                        PairOutcome::Requested => Notice::Success("Запрос отправлен".into()),
-                        PairOutcome::Paired => Notice::Success("Устройство сопряжено".into()),
-                        PairOutcome::Unreachable => {
-                            Notice::Failure("Устройство не отвечает".into())
-                        }
-                    });
+                |_, outcome, cx| match outcome {
+                    PairOutcome::Requested => {}
+                    PairOutcome::Paired => {
+                        cx.emit(Notice::Success("Устройство сопряжено".into()));
+                    }
+                    PairOutcome::Unreachable => {
+                        cx.emit(Notice::Failure("Устройство не отвечает".into()));
+                    }
                 },
                 cx,
             );
@@ -154,33 +92,174 @@ impl Shell {
     }
 }
 
-fn qr_code(text: &str) -> Option<Div> {
+impl PairingPanel {
+    fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let code_input = cx.new(|cx| InputState::new(window, cx));
+        let subscriptions = [
+            cx.observe(&session, |_, _, cx| cx.notify()),
+            cx.on_release(|panel: &mut Self, cx| {
+                panel.session.update(cx, |session, cx| {
+                    session.pairing_code = None;
+                    session.run(
+                        |node| async move {
+                            node.close_pairing().await;
+                            Ok(())
+                        },
+                        |_, _, _| {},
+                        cx,
+                    );
+                });
+            }),
+        ];
+        Self {
+            session,
+            code_input,
+            is_copied: false,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn join(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let code = self.code_input.read(cx).value().trim().to_string();
+        if code.is_empty() {
+            self.code_input
+                .update(cx, |input, cx| input.focus(window, cx));
+            return;
+        }
+        self.session.update(cx, |session, cx| {
+            session.run(
+                move |node| async move { node.join(&code).await },
+                |_, _, cx| cx.emit(Notice::Success("Устройство сопряжено".into())),
+                cx,
+            );
+        });
+        window.close_dialog(cx);
+    }
+
+    fn copy(&mut self, cx: &mut Context<Self>) {
+        if let Some(code) = self.session.read(cx).pairing_code.clone() {
+            cx.write_to_clipboard(ClipboardItem::new_string(code));
+            self.is_copied = true;
+            cx.notify();
+        }
+    }
+}
+
+impl Render for PairingPanel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let code = self.session.read(cx).pairing_code.clone();
+        let copy_label = if self.is_copied {
+            "Код скопирован"
+        } else {
+            "Скопировать мой код"
+        };
+        v_flex()
+            .gap_5()
+            .child(
+                h_flex()
+                    .gap_6()
+                    .items_start()
+                    .child(qr_plate(code.as_deref()))
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_3()
+                            .child(instruction(
+                                "Телефон",
+                                "Нажмите в Hopline «Добавить» и наведите камеру на код.",
+                            ))
+                            .child(instruction("Компьютер", "Введите код с его экрана."))
+                            .child(
+                                Input::new(&self.code_input)
+                                    .aria_label("Код другого устройства")
+                                    .h(px(40.)),
+                            )
+                            .child(
+                                parts::supporting("Код действует 5 минут", cx).text_size(px(13.)),
+                            ),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(spring_button("copy-code", 40., |button| {
+                        button
+                            .secondary()
+                            .px_4()
+                            .label(copy_label)
+                            .on_click(cx.listener(|this, _, _, cx| this.copy(cx)))
+                    }))
+                    .child(spring_button("join", 40., |button| {
+                        button
+                            .primary()
+                            .px_5()
+                            .label("Подключиться")
+                            .on_click(cx.listener(|this, _, window, cx| this.join(window, cx)))
+                    })),
+            )
+    }
+}
+
+fn surface(dialog: Dialog, title: &'static str, width: f32) -> Dialog {
+    dialog
+        .title(parts::title(title, 20.))
+        .entrance(DialogEntrance::FadeSlide)
+        .centered()
+        .w(px(width))
+        .rounded(px(28.))
+        .p_6()
+}
+
+fn rising(id: &'static str, window: &mut Window, cx: &mut App) -> Div {
+    let risen = motion::presence(id, true, motion::SPATIAL_FAST, window, cx);
+    div().relative().top(px(CONTENT_TRAVEL * (1. - risen)))
+}
+
+fn instruction(device: &'static str, action: &'static str) -> Div {
+    v_flex()
+        .child(div().font_weight(FontWeight::BOLD).child(device))
+        .child(action)
+}
+
+fn code_plate(code: impl Into<SharedString>, cx: &App) -> Div {
+    parts::title(code, 26.)
+        .mt_4()
+        .p_4()
+        .rounded(px(16.))
+        .bg(cx.theme().accent)
+        .text_color(cx.theme().accent_foreground)
+        .text_center()
+}
+
+fn qr_plate(text: Option<&str>) -> Div {
+    div()
+        .size(px(QR_SIDE))
+        .flex_shrink_0()
+        .p(px(14.))
+        .rounded(px(16.))
+        .bg(white())
+        .children(text.and_then(qr_code))
+}
+
+fn qr_code(text: &str) -> Option<impl IntoElement + use<>> {
     let code = QrCode::new(text).ok()?;
     let width = code.width();
     let modules = code.to_colors();
-    let drawing = canvas(
-        |_, _, _| {},
-        move |bounds, _, window, _| {
-            let side = bounds.size.width / width as f32;
-            for (index, _) in modules
-                .iter()
-                .enumerate()
-                .filter(|(_, color)| **color == Color::Dark)
-            {
-                let (row, column) = (index / width, index % width);
-                let origin = bounds.origin + point(side * column as f32, side * row as f32);
-                window.paint_quad(fill(Bounds::new(origin, size(side, side)), black()));
-            }
-        },
-    )
-    .size_full();
     Some(
-        div()
-            .size(px(QR_SIDE))
-            .flex_shrink_0()
-            .p_3()
-            .rounded(px(16.))
-            .bg(white())
-            .child(drawing),
+        canvas(
+            |_, _, _| {},
+            move |bounds, _, window, _| {
+                let side = bounds.size.width / width as f32;
+                let dark = (modules.iter().enumerate()).filter(|(_, color)| **color == Color::Dark);
+                for (index, _) in dark {
+                    let (row, column) = (index / width, index % width);
+                    let origin = bounds.origin + point(side * column as f32, side * row as f32);
+                    window.paint_quad(fill(Bounds::new(origin, size(side, side)), black()));
+                }
+            },
+        )
+        .size_full(),
     )
 }

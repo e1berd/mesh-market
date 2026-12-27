@@ -23,6 +23,7 @@ pub struct _Device {
     pub name: String,
     pub kind: DeviceKind,
     pub online: bool,
+    pub nearby: bool,
     pub trusted: bool,
 }
 
@@ -76,10 +77,12 @@ pub struct _Transfer {
     pub id: String,
     pub direction: TransferDirection,
     pub state: TransferState,
+    pub peer_id: Option<String>,
     pub peer: String,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
     pub done_bytes: u64,
+    pub updated_at_ms: u64,
     pub saved_paths: Vec<String>,
     pub error: Option<String>,
 }

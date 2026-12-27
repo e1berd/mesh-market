@@ -1,6 +1,9 @@
 mod assets;
 mod format;
+mod motion;
 mod session;
+mod settings;
+mod speed;
 mod theme;
 mod tray;
 mod view;
@@ -14,6 +17,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tracing_subscriber::EnvFilter;
 
 use crate::session::Session;
+use crate::settings::Settings;
 use crate::tray::TrayCommand;
 use crate::view::Shell;
 
@@ -23,6 +27,7 @@ fn main() -> Result<()> {
         .with_writer(std::io::stderr)
         .init();
 
+    let config = session::config()?;
     let runtime = tokio::runtime::Runtime::new()?;
     let handle = runtime.handle().clone();
 
@@ -30,9 +35,10 @@ fn main() -> Result<()> {
         .with_assets(crate::assets::AppAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            cx.set_global(Settings::load(&config.data_dir));
             theme::install(cx);
 
-            let session = cx.new(|cx| Session::start(handle, cx));
+            let session = cx.new(|cx| Session::start(handle, config, cx));
             if let Some(commands) = tray::spawn() {
                 let session = session.clone();
                 cx.spawn(async move |cx| follow_tray(commands, session, cx).await)

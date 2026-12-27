@@ -17,6 +17,7 @@ const busySnapshot = Snapshot(
       name: 'Рабочий ноутбук',
       kind: .computer,
       online: true,
+      nearby: true,
       trusted: true,
     ),
     Device(
@@ -24,6 +25,7 @@ const busySnapshot = Snapshot(
       name: 'Старый телефон',
       kind: .phone,
       online: false,
+      nearby: false,
       trusted: false,
     ),
   ],
@@ -56,6 +58,7 @@ const busySnapshot = Snapshot(
       fileNames: ['фильм.mkv'],
       totalBytes: 2000000000,
       doneBytes: 1240000000,
+      updatedAtMs: 0,
       savedPaths: [],
     ),
     Transfer(
@@ -66,6 +69,7 @@ const busySnapshot = Snapshot(
       fileNames: ['смета.pdf'],
       totalBytes: 200000,
       doneBytes: 200000,
+      updatedAtMs: 0,
       savedPaths: ['/x'],
     ),
     Transfer(
@@ -76,6 +80,7 @@ const busySnapshot = Snapshot(
       fileNames: ['a.txt', 'b.txt'],
       totalBytes: 20,
       doneBytes: 0,
+      updatedAtMs: 0,
       savedPaths: [],
     ),
   ],

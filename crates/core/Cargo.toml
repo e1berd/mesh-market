@@ -9,6 +9,7 @@ publish.workspace = true
 dashbeam-agent.workspace = true
 engine.workspace = true
 anyhow.workspace = true
+blake3.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 

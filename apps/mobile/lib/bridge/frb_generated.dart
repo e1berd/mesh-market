@@ -797,14 +797,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Device dco_decode_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return Device(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       kind: dco_decode_device_kind(arr[2]),
       online: dco_decode_bool(arr[3]),
-      trusted: dco_decode_bool(arr[4]),
+      nearby: dco_decode_bool(arr[4]),
+      trusted: dco_decode_bool(arr[5]),
     );
   }
 
@@ -951,18 +952,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Transfer dco_decode_transfer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return Transfer(
       id: dco_decode_String(arr[0]),
       direction: dco_decode_transfer_direction(arr[1]),
       state: dco_decode_transfer_state(arr[2]),
-      peer: dco_decode_String(arr[3]),
-      fileNames: dco_decode_list_String(arr[4]),
-      totalBytes: dco_decode_CastedPrimitive_u_64(arr[5]),
-      doneBytes: dco_decode_CastedPrimitive_u_64(arr[6]),
-      savedPaths: dco_decode_list_String(arr[7]),
-      error: dco_decode_opt_String(arr[8]),
+      peerId: dco_decode_opt_String(arr[3]),
+      peer: dco_decode_String(arr[4]),
+      fileNames: dco_decode_list_String(arr[5]),
+      totalBytes: dco_decode_CastedPrimitive_u_64(arr[6]),
+      doneBytes: dco_decode_CastedPrimitive_u_64(arr[7]),
+      updatedAtMs: dco_decode_CastedPrimitive_u_64(arr[8]),
+      savedPaths: dco_decode_list_String(arr[9]),
+      error: dco_decode_opt_String(arr[10]),
     );
   }
 
@@ -1086,12 +1089,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_String(deserializer);
     var var_kind = sse_decode_device_kind(deserializer);
     var var_online = sse_decode_bool(deserializer);
+    var var_nearby = sse_decode_bool(deserializer);
     var var_trusted = sse_decode_bool(deserializer);
     return Device(
       id: var_id,
       name: var_name,
       kind: var_kind,
       online: var_online,
+      nearby: var_nearby,
       trusted: var_trusted,
     );
   }
@@ -1287,20 +1292,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_direction = sse_decode_transfer_direction(deserializer);
     var var_state = sse_decode_transfer_state(deserializer);
+    var var_peerId = sse_decode_opt_String(deserializer);
     var var_peer = sse_decode_String(deserializer);
     var var_fileNames = sse_decode_list_String(deserializer);
     var var_totalBytes = sse_decode_CastedPrimitive_u_64(deserializer);
     var var_doneBytes = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_updatedAtMs = sse_decode_CastedPrimitive_u_64(deserializer);
     var var_savedPaths = sse_decode_list_String(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     return Transfer(
       id: var_id,
       direction: var_direction,
       state: var_state,
+      peerId: var_peerId,
       peer: var_peer,
       fileNames: var_fileNames,
       totalBytes: var_totalBytes,
       doneBytes: var_doneBytes,
+      updatedAtMs: var_updatedAtMs,
       savedPaths: var_savedPaths,
       error: var_error,
     );
@@ -1441,6 +1450,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_device_kind(self.kind, serializer);
     sse_encode_bool(self.online, serializer);
+    sse_encode_bool(self.nearby, serializer);
     sse_encode_bool(self.trusted, serializer);
   }
 
@@ -1596,10 +1606,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.id, serializer);
     sse_encode_transfer_direction(self.direction, serializer);
     sse_encode_transfer_state(self.state, serializer);
+    sse_encode_opt_String(self.peerId, serializer);
     sse_encode_String(self.peer, serializer);
     sse_encode_list_String(self.fileNames, serializer);
     sse_encode_CastedPrimitive_u_64(self.totalBytes, serializer);
     sse_encode_CastedPrimitive_u_64(self.doneBytes, serializer);
+    sse_encode_CastedPrimitive_u_64(self.updatedAtMs, serializer);
     sse_encode_list_String(self.savedPaths, serializer);
     sse_encode_opt_String(self.error, serializer);
   }

@@ -1,11 +1,15 @@
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, anyhow};
 use gpui_kit::{AppContext, AsyncApp, Context, EventEmitter, Task, WeakEntity};
-use hopline_core::{Hopline, NodeConfig, Snapshot};
+use hopline_core::{Hopline, NodeConfig, Snapshot, Transfer};
 use tokio::runtime::Handle;
+
+use crate::speed::SpeedMeters;
 
 const DATA_DIR_VARIABLE: &str = "HOPLINE_DATA_DIR";
 
@@ -26,13 +30,17 @@ pub struct Session {
     pub status: Status,
     pub snapshot: Snapshot,
     pub pairing_code: Option<String>,
+    pub receive_dir: PathBuf,
+    speeds: SpeedMeters,
+    sent_paths: HashMap<String, Vec<PathBuf>>,
 }
 
 impl EventEmitter<Notice> for Session {}
 
 impl Session {
-    pub fn start(runtime: Handle, cx: &mut Context<Self>) -> Self {
-        let started = runtime.spawn(async { Hopline::start(config()?).await });
+    pub fn start(runtime: Handle, config: NodeConfig, cx: &mut Context<Self>) -> Self {
+        let receive_dir = config.receive_dir.clone();
+        let started = runtime.spawn(Hopline::start(config));
         cx.spawn(async move |this, cx| {
             let node = started.await.map_err(anyhow::Error::from).flatten();
             Self::follow(this, node, cx).await;
@@ -45,6 +53,23 @@ impl Session {
             status: Status::Starting,
             snapshot: Snapshot::default(),
             pairing_code: None,
+            receive_dir,
+            speeds: SpeedMeters::default(),
+            sent_paths: HashMap::new(),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn offline(runtime: Handle, snapshot: Snapshot) -> Self {
+        Self {
+            runtime,
+            node: None,
+            status: Status::Running,
+            snapshot,
+            pairing_code: None,
+            receive_dir: PathBuf::new(),
+            speeds: SpeedMeters::default(),
+            sent_paths: HashMap::new(),
         }
     }
 
@@ -67,6 +92,7 @@ impl Session {
         loop {
             let snapshot = snapshots.borrow_and_update().clone();
             let is_alive = this.update(cx, |session, cx| {
+                session.speeds.update(&snapshot.transfers, Instant::now());
                 session.snapshot = snapshot;
                 cx.notify();
             });
@@ -105,11 +131,20 @@ impl Session {
     }
 
     pub fn send(&self, device_id: String, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        let sent = paths.clone();
         self.run(
             |node| async move { node.send_files(&device_id, paths).await },
-            |_, _, cx| cx.emit(Notice::Success("Отправка добавлена".into())),
+            move |session, id, _| drop(session.sent_paths.insert(id, sent)),
             cx,
         );
+    }
+
+    pub fn paths_to_resend(&self, transfer: &Transfer) -> Option<Vec<PathBuf>> {
+        self.sent_paths.get(&transfer.id).cloned()
+    }
+
+    pub fn remaining(&self, transfer: &Transfer) -> Option<Duration> {
+        self.speeds.remaining(transfer)
     }
 
     pub fn stop(&mut self, cx: &mut Context<Self>) -> Task<()> {
@@ -126,7 +161,7 @@ impl Session {
     }
 }
 
-fn config() -> Result<NodeConfig> {
+pub fn config() -> Result<NodeConfig> {
     let data_dir = match std::env::var_os(DATA_DIR_VARIABLE) {
         Some(dir) => PathBuf::from(dir),
         None => dirs::data_dir()

@@ -4165,6 +4165,7 @@ name = "hopline-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "blake3",
  "dashbeam-agent",
  "engine",
  "tempfile",
@@ -4178,11 +4179,14 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "dirs 6.0.0",
+ "futures",
  "gethostname",
  "gpui-kit",
  "hopline-core",
+ "jiff 1.1.1",
  "ksni",
  "qrcode",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

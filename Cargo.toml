@@ -14,6 +14,7 @@ hopline-core = { path = "crates/core" }
 dashbeam-agent = { path = "third_party/dashbeam/engine/agent" }
 engine = { path = "third_party/dashbeam/engine" }
 anyhow = "1"
+blake3 = "1"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
