@@ -35,14 +35,20 @@ pub fn title(names: &[String]) -> String {
     }
 }
 
-pub fn status(transfer: &Transfer, remaining: Option<Duration>) -> String {
+pub fn first_line(text: &str) -> String {
+    const SHOWN_CHARS: usize = 120;
+    let line = text.trim().lines().next().unwrap_or_default();
+    line.chars().take(SHOWN_CHARS).collect()
+}
+
+pub fn status(transfer: &Transfer) -> String {
     match transfer.state {
         TransferState::Preparing => "Подготовка".into(),
         TransferState::WaitingForDevice => "Ждёт устройство".into(),
         TransferState::WaitingForAccept => "Ждёт согласия".into(),
         TransferState::Transferring => {
             let percent = format!("{:.0}%", (progress(transfer) * 100.).floor());
-            match remaining {
+            match transfer.remaining() {
                 Some(remaining) => format!("{percent}, {}", duration(remaining)),
                 None => percent,
             }
@@ -61,6 +67,68 @@ pub fn status(transfer: &Transfer, remaining: Option<Duration>) -> String {
         TransferState::Expired => "Время истекло".into(),
         TransferState::Failed => "Ошибка".into(),
         TransferState::Cancelled => "Отменено".into(),
+    }
+}
+
+pub fn heading(transfer: &Transfer) -> &'static str {
+    let is_sending = transfer.direction == TransferDirection::Outgoing;
+    match transfer.state {
+        TransferState::Preparing => "Готовим",
+        TransferState::WaitingForDevice => "Ждём устройство",
+        TransferState::WaitingForAccept => "Ждём согласия",
+        TransferState::Transferring if is_sending => "Отправляем",
+        TransferState::Transferring => "Получаем",
+        TransferState::Completed if is_sending => "Отправлено",
+        TransferState::Completed => "Получено",
+        TransferState::Declined => "Отклонено",
+        TransferState::Expired => "Время истекло",
+        TransferState::Failed => "Не получилось",
+        TransferState::Cancelled => "Отменено",
+    }
+}
+
+pub struct Summary {
+    pub lead: String,
+    pub detail: Option<String>,
+}
+
+pub fn summary(transfer: &Transfer) -> Summary {
+    let total = bytes(transfer.total_bytes);
+    let whole = if transfer.is_text {
+        "Текстовое сообщение".into()
+    } else {
+        format!("{}, {total}", files(transfer.file_names.len()))
+    };
+    if transfer.state == TransferState::Transferring {
+        let done = format!("{} из {total}", bytes(transfer.done_bytes));
+        return Summary {
+            lead: match transfer.remaining() {
+                Some(left) => format!("Осталось {}", exact_duration(left)),
+                None => "Считаем время".into(),
+            },
+            detail: Some(match transfer.bytes_per_second {
+                Some(speed) => format!("{done}, {}/с", bytes(speed)),
+                None => done,
+            }),
+        };
+    }
+    let took = transfer.took_ms.map(Duration::from_millis);
+    Summary {
+        lead: whole,
+        detail: match transfer.state {
+            TransferState::Completed => took.map(|took| format!("За {}", exact_duration(took))),
+            _ => transfer.error.clone(),
+        },
+    }
+}
+
+fn exact_duration(time: Duration) -> String {
+    let seconds = time.as_secs_f64().round().max(1.) as u64;
+    match (seconds / 3600, seconds / 60 % 60, seconds % 60) {
+        (0, 0, seconds) => format!("{seconds} с"),
+        (0, minutes, 0) => format!("{minutes} мин"),
+        (0, minutes, seconds) => format!("{minutes} мин {seconds} с"),
+        (hours, minutes, _) => format!("{hours} ч {minutes} мин"),
     }
 }
 
@@ -117,6 +185,14 @@ mod tests {
         assert_eq!(duration(Duration::from_millis(200)), "1 с");
         assert_eq!(duration(Duration::from_secs(61)), "2 мин");
         assert_eq!(duration(Duration::from_secs(3601)), "2 ч");
+    }
+
+    #[test]
+    fn spells_out_exact_durations() {
+        assert_eq!(exact_duration(Duration::from_millis(200)), "1 с");
+        assert_eq!(exact_duration(Duration::from_secs(108)), "1 мин 48 с");
+        assert_eq!(exact_duration(Duration::from_secs(120)), "2 мин");
+        assert_eq!(exact_duration(Duration::from_secs(7_260)), "2 ч 1 мин");
     }
 
     #[test]

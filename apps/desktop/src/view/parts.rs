@@ -4,7 +4,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::{ActiveTheme, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Div, FontWeight, SharedString, div};
-use hopline_core::DeviceKind;
+use hopline_core::{DeviceKind, Transfer};
 
 use crate::scale::{text, ui};
 use crate::theme::DISPLAY_FONT;
@@ -46,6 +46,14 @@ pub fn device_icon(kind: DeviceKind) -> IconName {
     match kind {
         DeviceKind::Phone => IconName::Smartphone,
         DeviceKind::Computer => IconName::Monitor,
+    }
+}
+
+pub fn transfer_icon(transfer: &Transfer) -> IconName {
+    if transfer.is_text {
+        IconName::MessageSquareText
+    } else {
+        IconName::File
     }
 }
 

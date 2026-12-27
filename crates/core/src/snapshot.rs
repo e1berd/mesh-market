@@ -1,12 +1,13 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use agent::AgentService;
 use tokio::sync::watch;
 use tokio::time::{MissedTickBehavior, interval};
 
-use crate::model::{Device, Identity, NearbyDevice, PairRequest, Snapshot};
+use crate::model::{Device, Identity, NearbyDevice, PairRequest, Snapshot, Transfer};
+use crate::pace::Pace;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
@@ -65,17 +66,32 @@ pub(crate) async fn capture(service: &AgentService) -> Snapshot {
     }
 }
 
-fn newest_first(service: &AgentService) -> Vec<crate::model::Transfer> {
+fn newest_first(service: &AgentService) -> Vec<Transfer> {
+    let mut texts: HashMap<_, _> = service
+        .messages()
+        .list(None)
+        .into_iter()
+        .filter_map(|message| Some((message.transfer_id?, message.text)))
+        .collect();
     let mut records = service.registry().list(None, None);
-    records.retain(|record| !record.message);
     records.sort_by_key(|record| std::cmp::Reverse(record.created_at_ms));
-    records.into_iter().map(Into::into).collect()
+    records
+        .into_iter()
+        .map(|record| {
+            let text = texts.remove(&record.id);
+            Transfer {
+                text,
+                ..record.into()
+            }
+        })
+        .collect()
 }
 
 pub(crate) async fn publish(service: Weak<AgentService>, sender: Arc<watch::Sender<Snapshot>>) {
     let Some(mut activity) = service.upgrade().map(|it| it.registry().subscribe()) else {
         return;
     };
+    let mut pace = Pace::default();
     let mut refresh = interval(REFRESH_INTERVAL);
     refresh.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
@@ -92,7 +108,8 @@ pub(crate) async fn publish(service: Weak<AgentService>, sender: Arc<watch::Send
         let Some(service) = service.upgrade() else {
             return;
         };
-        let next = capture(&service).await;
+        let mut next = capture(&service).await;
+        pace.annotate(&mut next.transfers, Instant::now());
         sender.send_if_modified(|current| {
             let is_changed = *current != next;
             if is_changed {

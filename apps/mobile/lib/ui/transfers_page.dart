@@ -31,10 +31,11 @@ class TransfersPage extends ConsumerWidget {
           Tile(
             key: ValueKey(transfer.id),
             leading: _TransferBadge(transfer: transfer),
-            title: formatTitle(transfer.fileNames),
+            title: transfer.title,
+            onTap: () => ref.showTransfer(transfer.id),
             detail: '${transfer.peer} · ${transfer.status}',
             trailing: transfer.isFinished
-                ? null
+                ? _copyButton(transfer, ref)
                 : IconButton(
                     tooltip: 'Отменить',
                     onPressed: () => ref.run(
@@ -50,6 +51,16 @@ class TransfersPage extends ConsumerWidget {
     );
   }
 }
+
+Widget? _copyButton(Transfer transfer, WidgetRef ref) =>
+    switch (transfer.text) {
+      final text? => IconButton(
+        tooltip: 'Скопировать текст',
+        onPressed: () => ref.copy(text),
+        icon: const Icon(Icons.copy_rounded),
+      ),
+      null => null,
+    };
 
 class _TransferBadge extends StatelessWidget {
   const _TransferBadge({required this.transfer});

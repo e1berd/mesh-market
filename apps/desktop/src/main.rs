@@ -4,7 +4,6 @@ mod motion;
 mod scale;
 mod session;
 mod settings;
-mod speed;
 mod theme;
 mod tray;
 mod view;
@@ -44,6 +43,7 @@ fn main() -> Result<()> {
             cx.set_global(Settings::load(&config.data_dir));
             theme::install(cx);
             zoom::install(cx);
+            view::search::install(cx);
 
             let session = cx.new(|cx| Session::start(handle, config, cx));
             if let Some(commands) = tray::spawn() {

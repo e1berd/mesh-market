@@ -76,6 +76,10 @@ impl Node {
         self.inner.send_files(&device_id, paths).await
     }
 
+    pub async fn send_text(&self, device_id: String, text: String) -> Result<String> {
+        self.inner.send_text(&device_id, &text).await
+    }
+
     pub async fn accept_invite(&self, invite_id: String) -> Result<String> {
         self.inner.accept_invite(&invite_id).await
     }

@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -340097702;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 195067177;
 
 // Section: executor
 
@@ -688,6 +688,68 @@ fn wire__crate__api__node__Node_send_files_impl(
         },
     )
 }
+fn wire__crate__api__node__Node_send_text_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Node_send_text",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Node>,
+            >>::sse_decode(&mut deserializer);
+            let api_device_id = <String>::sse_decode(&mut deserializer);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::node::Node::send_text(
+                            &*api_that_guard,
+                            api_device_id,
+                            api_text,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__node__Node_set_trusted_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -966,6 +1028,7 @@ const _: fn() = || {
         let _: u32 = Invite.file_count;
         let _: Vec<String> = Invite.file_names;
         let _: u64 = Invite.total_bytes;
+        let _: Option<String> = Invite.text_preview;
     }
     {
         let NearbyDevice = None::<crate::api::model::NearbyDevice>.unwrap();
@@ -997,9 +1060,13 @@ const _: fn() = || {
         let _: crate::api::model::TransferState = Transfer.state;
         let _: Option<String> = Transfer.peer_id;
         let _: String = Transfer.peer;
+        let _: bool = Transfer.is_text;
+        let _: Option<String> = Transfer.text;
         let _: Vec<String> = Transfer.file_names;
         let _: u64 = Transfer.total_bytes;
         let _: u64 = Transfer.done_bytes;
+        let _: Option<u64> = Transfer.bytes_per_second;
+        let _: Option<u64> = Transfer.took_ms;
         let _: u64 = Transfer.updated_at_ms;
         let _: Vec<String> = Transfer.saved_paths;
         let _: Option<String> = Transfer.error;
@@ -1127,6 +1194,7 @@ impl SseDecode for crate::api::model::Invite {
         let mut var_fileCount = <u32>::sse_decode(deserializer);
         let mut var_fileNames = <Vec<String>>::sse_decode(deserializer);
         let mut var_totalBytes = <u64>::sse_decode(deserializer);
+        let mut var_textPreview = <Option<String>>::sse_decode(deserializer);
         return crate::api::model::Invite {
             id: var_id,
             device_id: var_deviceId,
@@ -1134,6 +1202,7 @@ impl SseDecode for crate::api::model::Invite {
             file_count: var_fileCount,
             file_names: var_fileNames,
             total_bytes: var_totalBytes,
+            text_preview: var_textPreview,
         };
     }
 }
@@ -1240,6 +1309,17 @@ impl SseDecode for crate::api::model::NearbyDevice {
     }
 }
 
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1306,9 +1386,13 @@ impl SseDecode for crate::api::model::Transfer {
         let mut var_state = <crate::api::model::TransferState>::sse_decode(deserializer);
         let mut var_peerId = <Option<String>>::sse_decode(deserializer);
         let mut var_peer = <String>::sse_decode(deserializer);
+        let mut var_isText = <bool>::sse_decode(deserializer);
+        let mut var_text = <Option<String>>::sse_decode(deserializer);
         let mut var_fileNames = <Vec<String>>::sse_decode(deserializer);
         let mut var_totalBytes = <u64>::sse_decode(deserializer);
         let mut var_doneBytes = <u64>::sse_decode(deserializer);
+        let mut var_bytesPerSecond = <Option<u64>>::sse_decode(deserializer);
+        let mut var_tookMs = <Option<u64>>::sse_decode(deserializer);
         let mut var_updatedAtMs = <u64>::sse_decode(deserializer);
         let mut var_savedPaths = <Vec<String>>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
@@ -1318,9 +1402,13 @@ impl SseDecode for crate::api::model::Transfer {
             state: var_state,
             peer_id: var_peerId,
             peer: var_peer,
+            is_text: var_isText,
+            text: var_text,
             file_names: var_fileNames,
             total_bytes: var_totalBytes,
             done_bytes: var_doneBytes,
+            bytes_per_second: var_bytesPerSecond,
+            took_ms: var_tookMs,
             updated_at_ms: var_updatedAtMs,
             saved_paths: var_savedPaths,
             error: var_error,
@@ -1412,11 +1500,12 @@ fn pde_ffi_dispatcher_primary_impl(
         9 => wire__crate__api__node__Node_pair_nearby_impl(port, ptr, rust_vec_len, data_len),
         10 => wire__crate__api__node__Node_rename_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__node__Node_send_files_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__node__Node_set_trusted_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__node__Node_shutdown_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__node__Node_start_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__node__Node_watch_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__node__init_app_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__node__Node_send_text_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__node__Node_set_trusted_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__node__Node_shutdown_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__node__Node_start_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__node__Node_watch_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__node__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1528,6 +1617,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::Invite> {
             self.0.file_count.into_into_dart().into_dart(),
             self.0.file_names.into_into_dart().into_dart(),
             self.0.total_bytes.into_into_dart().into_dart(),
+            self.0.text_preview.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -1645,9 +1735,13 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::Transfer> {
             self.0.state.into_into_dart().into_dart(),
             self.0.peer_id.into_into_dart().into_dart(),
             self.0.peer.into_into_dart().into_dart(),
+            self.0.is_text.into_into_dart().into_dart(),
+            self.0.text.into_into_dart().into_dart(),
             self.0.file_names.into_into_dart().into_dart(),
             self.0.total_bytes.into_into_dart().into_dart(),
             self.0.done_bytes.into_into_dart().into_dart(),
+            self.0.bytes_per_second.into_into_dart().into_dart(),
+            self.0.took_ms.into_into_dart().into_dart(),
             self.0.updated_at_ms.into_into_dart().into_dart(),
             self.0.saved_paths.into_into_dart().into_dart(),
             self.0.error.into_into_dart().into_dart(),
@@ -1818,6 +1912,7 @@ impl SseEncode for crate::api::model::Invite {
         <u32>::sse_encode(self.file_count, serializer);
         <Vec<String>>::sse_encode(self.file_names, serializer);
         <u64>::sse_encode(self.total_bytes, serializer);
+        <Option<String>>::sse_encode(self.text_preview, serializer);
     }
 }
 
@@ -1902,6 +1997,16 @@ impl SseEncode for crate::api::model::NearbyDevice {
     }
 }
 
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1958,9 +2063,13 @@ impl SseEncode for crate::api::model::Transfer {
         <crate::api::model::TransferState>::sse_encode(self.state, serializer);
         <Option<String>>::sse_encode(self.peer_id, serializer);
         <String>::sse_encode(self.peer, serializer);
+        <bool>::sse_encode(self.is_text, serializer);
+        <Option<String>>::sse_encode(self.text, serializer);
         <Vec<String>>::sse_encode(self.file_names, serializer);
         <u64>::sse_encode(self.total_bytes, serializer);
         <u64>::sse_encode(self.done_bytes, serializer);
+        <Option<u64>>::sse_encode(self.bytes_per_second, serializer);
+        <Option<u64>>::sse_encode(self.took_ms, serializer);
         <u64>::sse_encode(self.updated_at_ms, serializer);
         <Vec<String>>::sse_encode(self.saved_paths, serializer);
         <Option<String>>::sse_encode(self.error, serializer);

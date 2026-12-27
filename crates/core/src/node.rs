@@ -123,6 +123,13 @@ impl Hopline {
         Ok(record.id)
     }
 
+    pub async fn send_text(&self, device_id: &str, text: &str) -> Result<String> {
+        let message = self.service.send_message(device_id, text).await?;
+        message
+            .transfer_id
+            .context("the engine did not start a transfer for the text")
+    }
+
     pub async fn accept_invite(&self, invite_id: &str) -> Result<String> {
         let record = self.service.accept_incoming(invite_id).await?;
         Ok(record.id)

@@ -5,12 +5,10 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::{ActiveTheme, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Bounds, Context, Div, Pixels, canvas, div};
+use gpui_kit::{Bounds, Context, Div, Pixels, Window, canvas, div};
 use hopline_core::Device;
 
-use super::actions::Pick;
-use super::button::{SpringButton, spring_button};
-use super::density::Density;
+use super::button::spring_button;
 use super::menu::MenuItem;
 use super::sidebar::connection;
 use super::{Shell, parts};
@@ -20,7 +18,7 @@ const ACTION_HEIGHT: f32 = 40.;
 const TITLE_WIDTH: f32 = 160.;
 
 impl Shell {
-    pub(super) fn header(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn header(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let device = self.selected_device(cx);
         let (title, detail) = match &device {
             Some(device) => (
@@ -52,8 +50,7 @@ impl Shell {
             )
             .when_some(device, |header, device| {
                 header
-                    .child(send_button(&device, Pick::Folders, self.density, cx))
-                    .child(send_button(&device, Pick::Files, self.density, cx))
+                    .child(self.send_group(&device.id, window, cx))
                     .child(device_menu(
                         device,
                         self.menu_button.clone(),
@@ -100,38 +97,6 @@ impl Shell {
                     .label("Полученные файлы")
                     .on_click(move |_, _, cx| cx.open_with_system(&folder))
             }))
-    }
-}
-
-fn send_button(
-    device: &Device,
-    pick: Pick,
-    density: Density,
-    cx: &mut Context<Shell>,
-) -> SpringButton {
-    let id = device.id.clone();
-    let (key, label, icon) = match pick {
-        Pick::Files => ("send-files", "Отправить файлы", IconName::ArrowUp),
-        Pick::Folders => ("send-folders", "Папку", IconName::Folder),
-    };
-    let button = spring_button(key, ACTION_HEIGHT, |button| {
-        let button = match pick {
-            Pick::Files => button.primary(),
-            Pick::Folders => button.secondary(),
-        };
-        let button = if density.labels_actions() {
-            button.px_4().label(label)
-        } else {
-            button.tooltip(label).accessibility_label(label)
-        };
-        button
-            .icon(icon)
-            .on_click(cx.listener(move |this, _, _, cx| this.pick_and_send(id.clone(), pick, cx)))
-    });
-    if density.labels_actions() {
-        button
-    } else {
-        button.square()
     }
 }
 

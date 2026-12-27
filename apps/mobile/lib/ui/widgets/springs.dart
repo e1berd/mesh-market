@@ -8,6 +8,12 @@ extension Springs on BuildContext {
   Motion get fastSpring =>
       _unlessReduced(const MaterialSpringMotion.expressiveSpatialFast());
 
+  Motion get slowSpring =>
+      _unlessReduced(const MaterialSpringMotion.expressiveSpatialSlow());
+
+  Motion get effectsSpring =>
+      _unlessReduced(const MaterialSpringMotion.expressiveEffectsDefault());
+
   Motion _unlessReduced(Motion motion) =>
       MediaQuery.disableAnimationsOf(this) ? const Motion.instant() : motion;
 }

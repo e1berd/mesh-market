@@ -51,6 +51,7 @@ pub struct _Invite {
     pub file_count: u32,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
+    pub text_preview: Option<String>,
 }
 
 #[frb(mirror(TransferDirection))]
@@ -79,9 +80,13 @@ pub struct _Transfer {
     pub state: TransferState,
     pub peer_id: Option<String>,
     pub peer: String,
+    pub is_text: bool,
+    pub text: Option<String>,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
     pub done_bytes: u64,
+    pub bytes_per_second: Option<u64>,
+    pub took_ms: Option<u64>,
     pub updated_at_ms: u64,
     pub saved_paths: Vec<String>,
     pub error: Option<String>,

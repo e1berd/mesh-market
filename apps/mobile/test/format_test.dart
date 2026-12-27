@@ -15,6 +15,12 @@ void main() {
     expect(formatFiles(22), '22 файла');
   });
 
+  test('spells out durations', () {
+    expect(formatDuration(const Duration(milliseconds: 200)), '1 с');
+    expect(formatDuration(const Duration(seconds: 108)), '1 мин 48 с');
+    expect(formatDuration(const Duration(seconds: 7260)), '2 ч 1 мин');
+  });
+
   test('summarises long lists', () {
     expect(formatTitle(['a', 'b', 'c']), 'a и ещё 2');
   });

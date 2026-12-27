@@ -35,6 +35,8 @@ abstract class Node implements RustOpaqueInterface {
     required List<String> paths,
   });
 
+  Future<String> sendText({required String deviceId, required String text});
+
   Future<void> setTrusted({required String deviceId, required bool trusted});
 
   Future<void> shutdown();

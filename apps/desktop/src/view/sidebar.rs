@@ -83,14 +83,7 @@ impl Shell {
                             .children(nearby)
                     }),
             )
-            .child(
-                parts::supporting(format!("Это устройство: {}", snapshot.me.name), cx)
-                    .px_3()
-                    .pt_2()
-                    .pb_1()
-                    .truncate()
-                    .text_size(text(13.)),
-            )
+            .child(self.this_device(window, cx))
             .child(self.settings_row(cx))
     }
 

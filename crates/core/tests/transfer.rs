@@ -1,7 +1,7 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use hopline_core::{Hopline, NodeConfig, Snapshot, TransferDirection, TransferState};
+use hopline_core::{Hopline, NodeConfig, Snapshot, Transfer, TransferDirection, TransferState};
 use tempfile::TempDir;
 
 const DEADLINE: Duration = Duration::from_secs(60);
@@ -14,6 +14,7 @@ struct Peer {
 impl Peer {
     async fn start(name: &str) -> Self {
         engine::isolate_lan_discovery_for_tests();
+        engine::storage::TEMP_DIR.get_or_init(blob_stores_shared_by_all_peers);
         let home = tempfile::tempdir().unwrap();
         let node = Hopline::start(NodeConfig {
             data_dir: home.path().join("data"),
@@ -36,8 +37,17 @@ impl Peer {
             }
         })
         .await
-        .unwrap_or_else(|_| panic!("timed out waiting for {what}"))
+        .unwrap_or_else(|_| {
+            let snapshot = self.node.snapshot();
+            panic!("timed out waiting for {what}: {snapshot:#?}")
+        })
     }
+}
+
+fn blob_stores_shared_by_all_peers() -> PathBuf {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("blob-stores");
+    std::fs::create_dir_all(&root).unwrap();
+    root
 }
 
 async fn paired_peers() -> (Peer, Peer) {
@@ -53,7 +63,7 @@ async fn paired_peers() -> (Peer, Peer) {
     (laptop, phone)
 }
 
-fn write_files(root: &Path) -> Vec<std::path::PathBuf> {
+fn write_files(root: &Path) -> Vec<PathBuf> {
     let album = root.join("album");
     std::fs::create_dir_all(album.join("nested")).unwrap();
     std::fs::write(album.join("nested/cover.bin"), vec![7u8; 3_000_000]).unwrap();
@@ -150,6 +160,42 @@ async fn declined_invite_reaches_the_sender() {
             it.transfers
                 .iter()
                 .find(|it| it.state == TransferState::Declined)
+                .map(drop)
+        })
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn delivers_text_without_saving_a_file() {
+    const TEXT: &str = "Код от двери: 4815\nВторая строка";
+    let (laptop, phone) = paired_peers().await;
+    let phone_id = laptop
+        .wait_for("the phone to be paired", |it| {
+            it.devices.first().map(|it| it.id.clone())
+        })
+        .await;
+
+    let sent_id = laptop.node.send_text(&phone_id, TEXT).await.unwrap();
+    let invite = phone
+        .wait_for("an invite", |it| it.invites.first().cloned())
+        .await;
+    assert!(invite.text_preview.unwrap().starts_with("Код от двери"));
+    phone.node.accept_invite(&invite.id).await.unwrap();
+
+    let is_delivered = |it: &Transfer| {
+        it.is_text && it.state == TransferState::Completed && it.text.as_deref() == Some(TEXT)
+    };
+    let received = phone
+        .wait_for("the text", |it| {
+            it.transfers.iter().find(|it| is_delivered(it)).cloned()
+        })
+        .await;
+    assert!(received.saved_paths.is_empty());
+    laptop
+        .wait_for("the delivery", |it| {
+            let mut transfers = it.transfers.iter();
+            transfers
+                .find(|it| it.id == sent_id && is_delivered(it))
                 .map(drop)
         })
         .await;

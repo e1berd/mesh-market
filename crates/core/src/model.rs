@@ -1,9 +1,13 @@
+use std::time::Duration;
+
 use agent::inbound::PendingInvite;
 use agent::pairing::PairRequest as AgentPairRequest;
 use agent::registry::{Direction, TransferRecord, TransferStatus};
 use engine::{DeviceInfo, NearbyDevice as EngineNearbyDevice, PairedDeviceInfo};
 
 use crate::pair_code;
+
+pub const MAX_TEXT_BYTES: usize = engine::MAX_MESSAGE_BYTES;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DeviceKind {
@@ -62,6 +66,7 @@ pub struct Invite {
     pub file_count: u32,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
+    pub text_preview: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,12 +104,24 @@ pub struct Transfer {
     pub state: TransferState,
     pub peer_id: Option<String>,
     pub peer: String,
+    pub is_text: bool,
+    pub text: Option<String>,
     pub file_names: Vec<String>,
     pub total_bytes: u64,
     pub done_bytes: u64,
+    pub bytes_per_second: Option<u64>,
+    pub took_ms: Option<u64>,
     pub updated_at_ms: u64,
     pub saved_paths: Vec<String>,
     pub error: Option<String>,
+}
+
+impl Transfer {
+    pub fn remaining(&self) -> Option<Duration> {
+        let speed = self.bytes_per_second.filter(|speed| *speed > 0)?;
+        let left = self.total_bytes.saturating_sub(self.done_bytes);
+        Some(Duration::from_secs_f64(left as f64 / speed as f64))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,6 +195,7 @@ impl From<PendingInvite> for Invite {
             file_count: invite.file_count,
             file_names: invite.file_names,
             total_bytes: invite.total_size,
+            text_preview: invite.text_preview,
         }
     }
 }
@@ -215,9 +233,13 @@ impl From<TransferRecord> for Transfer {
             state: record.status.into(),
             peer_id,
             peer,
+            is_text: record.message,
+            text: None,
             file_names: record.file_names,
             total_bytes: record.total_bytes,
             done_bytes: record.bytes_done,
+            bytes_per_second: None,
+            took_ms: None,
             updated_at_ms: record.updated_at_ms,
             saved_paths: record
                 .saved_paths

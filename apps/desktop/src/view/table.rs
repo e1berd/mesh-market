@@ -1,21 +1,19 @@
 use std::ops::Range;
-use std::path::Path;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Div, FontWeight, Role, SharedString, Stateful, Window, div, px, relative,
+    AnyElement, Context, Div, FontWeight, MouseButton, Role, SharedString, Stateful, Window, div,
+    px, relative,
 };
 use hopline_core::{Transfer, TransferDirection, TransferState};
 
-use super::Shell;
-use super::button::{SpringButton, spring_button};
 use super::density::Density;
 use super::parts::{self, stable_key};
 use super::wave::WavyProgress;
+use super::{Shell, search};
 use crate::scale::{around_text, text, ui};
 use crate::{format, motion};
 
@@ -66,18 +64,20 @@ impl Shell {
             .into_any_element()
     }
 
-    fn visible_transfers(&self, cx: &Context<Self>) -> Vec<Transfer> {
-        let query = self.search.read(cx).value().trim().to_lowercase();
-        let matches_query = |transfer: &&Transfer| {
-            query.is_empty()
-                || (transfer.file_names.iter()).any(|name| name.to_lowercase().contains(&query))
-        };
-        let snapshot = &self.session.read(cx).snapshot;
-        snapshot
-            .transfers
+    pub(super) fn listed_transfers<'a>(
+        &'a self,
+        cx: &'a Context<Self>,
+    ) -> impl Iterator<Item = &'a Transfer> {
+        let transfers = &self.session.read(cx).snapshot.transfers;
+        transfers
             .iter()
             .filter(|transfer| self.selected.is_none() || transfer.peer_id == self.selected)
-            .filter(matches_query)
+    }
+
+    fn visible_transfers(&self, cx: &Context<Self>) -> Vec<Transfer> {
+        let query = self.search_query(cx);
+        self.listed_transfers(cx)
+            .filter(|transfer| search::matches(transfer, &query))
             .cloned()
             .collect()
     }
@@ -109,7 +109,8 @@ impl Shell {
         let top = motion::follow(("row-top", key), slot, spring, window, cx);
         let entered = motion::presence(("row-enter", key), true, motion::SPATIAL, window, cx);
         let hover = cx.theme().list_hover;
-        let name = format::title(&transfer.file_names);
+        let opened = transfer.id.clone();
+        let name = search::title(transfer, &self.search_query(cx));
         let (direction, direction_label) = match transfer.direction {
             TransferDirection::Outgoing => (IconName::ArrowUp, "Отправка"),
             TransferDirection::Incoming => (IconName::ArrowDown, "Получение"),
@@ -121,11 +122,17 @@ impl Shell {
             .opacity(entered.clamp(0., 1.))
             .border_b_1()
             .border_color(cx.theme().border)
+            .cursor_pointer()
+            .tab_index(0)
             .hover(move |row| row.bg(hover))
+            .focus_visible(move |row| row.bg(hover))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.open_transfer(opened.clone(), window, cx);
+            }))
             .child(
                 name_cell()
                     .gap(ui(10., cx))
-                    .child(cell_icon(IconName::File, cx))
+                    .child(cell_icon(parts::transfer_icon(transfer), cx))
                     .child(
                         div()
                             .min_w_0()
@@ -146,12 +153,15 @@ impl Shell {
                 row.child(size_cell(cx).child(format::bytes(transfer.total_bytes)))
             })
             .child(self.status_cell(key, transfer, cx))
-            .child(action_cell(cx).children(self.transfer_action(key, transfer, cx)))
+            .child(
+                action_cell(cx)
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .children(self.transfer_action(key, transfer, cx)),
+            )
     }
 
     fn status_cell(&self, key: u64, transfer: &Transfer, cx: &mut Context<Self>) -> Stateful<Div> {
-        let remaining = self.session.read(cx).remaining(transfer);
-        let status = format::status(transfer, remaining);
+        let status = format::status(transfer);
         let color = match transfer.state {
             TransferState::Transferring => cx.theme().foreground,
             TransferState::Failed | TransferState::Declined => cx.theme().danger,
@@ -179,49 +189,6 @@ impl Shell {
             .when_some(error, |cell, error| {
                 cell.tooltip(move |window, cx| Tooltip::new(error.clone()).build(window, cx))
             })
-    }
-
-    fn transfer_action(
-        &self,
-        key: u64,
-        transfer: &Transfer,
-        cx: &mut Context<Self>,
-    ) -> Option<SpringButton> {
-        let action = |icon, label: &'static str| {
-            move |button: Button| {
-                button
-                    .ghost()
-                    .icon(icon)
-                    .tooltip(label)
-                    .accessibility_label(label)
-            }
-        };
-        if !transfer.state.is_finished() {
-            let id = transfer.id.clone();
-            return Some(
-                spring_button(("cancel", key), 32., |button| {
-                    action(IconName::X, "Отменить")(button)
-                        .on_click(cx.listener(move |this, _, _, cx| this.cancel(id.clone(), cx)))
-                })
-                .square(),
-            );
-        }
-        if let Some(saved) = transfer.saved_paths.first().cloned() {
-            return Some(
-                spring_button(("reveal", key), 32., |button| {
-                    action(IconName::Folder, "Показать в папке")(button)
-                        .on_click(move |_, _, cx| cx.reveal_path(Path::new(&saved)))
-                })
-                .square(),
-            );
-        }
-        let device_id = transfer.peer_id.clone()?;
-        let paths = self.session.read(cx).paths_to_resend(transfer)?;
-        Some(spring_button(("resend", key), 32., |button| {
-            action(IconName::RotateCw, "Отправить ещё раз")(button).on_click(
-                cx.listener(move |this, _, _, cx| this.send(device_id.clone(), paths.clone(), cx)),
-            )
-        }))
     }
 }
 

@@ -75,6 +75,7 @@ class Invite {
   final int fileCount;
   final List<String> fileNames;
   final int totalBytes;
+  final String? textPreview;
 
   const Invite({
     required this.id,
@@ -83,6 +84,7 @@ class Invite {
     required this.fileCount,
     required this.fileNames,
     required this.totalBytes,
+    this.textPreview,
   });
 
   @override
@@ -92,7 +94,8 @@ class Invite {
       sender.hashCode ^
       fileCount.hashCode ^
       fileNames.hashCode ^
-      totalBytes.hashCode;
+      totalBytes.hashCode ^
+      textPreview.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -104,7 +107,8 @@ class Invite {
           sender == other.sender &&
           fileCount == other.fileCount &&
           fileNames == other.fileNames &&
-          totalBytes == other.totalBytes;
+          totalBytes == other.totalBytes &&
+          textPreview == other.textPreview;
 }
 
 class NearbyDevice {
@@ -213,9 +217,13 @@ class Transfer {
   final TransferState state;
   final String? peerId;
   final String peer;
+  final bool isText;
+  final String? text;
   final List<String> fileNames;
   final int totalBytes;
   final int doneBytes;
+  final int? bytesPerSecond;
+  final int? tookMs;
   final int updatedAtMs;
   final List<String> savedPaths;
   final String? error;
@@ -226,9 +234,13 @@ class Transfer {
     required this.state,
     this.peerId,
     required this.peer,
+    required this.isText,
+    this.text,
     required this.fileNames,
     required this.totalBytes,
     required this.doneBytes,
+    this.bytesPerSecond,
+    this.tookMs,
     required this.updatedAtMs,
     required this.savedPaths,
     this.error,
@@ -241,9 +253,13 @@ class Transfer {
       state.hashCode ^
       peerId.hashCode ^
       peer.hashCode ^
+      isText.hashCode ^
+      text.hashCode ^
       fileNames.hashCode ^
       totalBytes.hashCode ^
       doneBytes.hashCode ^
+      bytesPerSecond.hashCode ^
+      tookMs.hashCode ^
       updatedAtMs.hashCode ^
       savedPaths.hashCode ^
       error.hashCode;
@@ -258,9 +274,13 @@ class Transfer {
           state == other.state &&
           peerId == other.peerId &&
           peer == other.peer &&
+          isText == other.isText &&
+          text == other.text &&
           fileNames == other.fileNames &&
           totalBytes == other.totalBytes &&
           doneBytes == other.doneBytes &&
+          bytesPerSecond == other.bytesPerSecond &&
+          tookMs == other.tookMs &&
           updatedAtMs == other.updatedAtMs &&
           savedPaths == other.savedPaths &&
           error == other.error;

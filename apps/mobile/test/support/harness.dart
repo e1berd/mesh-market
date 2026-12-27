@@ -18,6 +18,19 @@ class FakeNode extends Fake implements Node {
   }
 
   @override
+  Future<String> sendText({
+    required String deviceId,
+    required String text,
+  }) async {
+    calls.add('text $deviceId $text');
+    return 't';
+  }
+
+  @override
+  Future<void> rename({required String name}) async =>
+      calls.add('rename $name');
+
+  @override
   Future<void> cancelTransfer({required String transferId}) async =>
       calls.add('cancel $transferId');
 
@@ -37,7 +50,23 @@ class _FixedTheme extends ThemeModeSetting {
   Future<ThemeMode> build() async => mode;
 }
 
+extension SnapshotVariants on Snapshot {
+  Snapshot withTransfers(List<Transfer> transfers) => Snapshot(
+    me: me,
+    devices: devices,
+    nearby: nearby,
+    pairRequests: pairRequests,
+    invites: invites,
+    transfers: transfers,
+  );
+}
+
 extension HomePump on WidgetTester {
+  Future<void> settle() async {
+    await pump();
+    await pump(const Duration(seconds: 1));
+  }
+
   Future<FakeNode> pumpHome(
     Snapshot snapshot, {
     ThemeMode mode = .light,

@@ -1,7 +1,6 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants;
-use gpui_kit::component::input::Input;
-use gpui_kit::component::{ActiveTheme, Icon, TitleBar, h_flex};
+use gpui_kit::component::{ActiveTheme, TitleBar, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, MouseButton, div, relative};
 
@@ -25,34 +24,9 @@ impl Shell {
                         .w(ui(SIDEBAR_WIDTH - 6., cx))
                         .max_w(relative(MAX_WINDOW_SHARE)),
                 )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .max_w(around_text(340., cx))
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .child(self.search_field(cx)),
-                )
                 .child(div().flex_1())
                 .child(theme_toggle(cx)),
         )
-    }
-
-    fn search_field(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let theme = cx.theme();
-        let height = around_text(34., cx);
-        Input::new(&self.search)
-            .aria_label("Поиск по файлам")
-            .prefix(
-                Icon::new(IconName::Search)
-                    .size(ui(16., cx))
-                    .text_color(theme.muted_foreground),
-            )
-            .cleanable(true)
-            .bordered(false)
-            .h(height)
-            .rounded(height / 2.)
-            .bg(theme.muted)
     }
 }
 

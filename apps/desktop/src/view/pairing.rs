@@ -204,7 +204,13 @@ impl Render for PairingPanel {
     }
 }
 
-fn surface(dialog: Dialog, title: &'static str, width: f32, window: &Window, cx: &App) -> Dialog {
+pub(super) fn surface(
+    dialog: Dialog,
+    title: &'static str,
+    width: f32,
+    window: &Window,
+    cx: &App,
+) -> Dialog {
     dialog
         .title(parts::title(title, 20.))
         .entrance(DialogEntrance::FadeSlide)
@@ -214,7 +220,7 @@ fn surface(dialog: Dialog, title: &'static str, width: f32, window: &Window, cx:
         .p_6()
 }
 
-fn rising(id: &'static str, window: &mut Window, cx: &mut App) -> Div {
+pub(super) fn rising(id: &'static str, window: &mut Window, cx: &mut App) -> Div {
     let risen = motion::presence(id, true, motion::SPATIAL_FAST, window, cx);
     div().relative().top(ui(CONTENT_TRAVEL * (1. - risen), cx))
 }

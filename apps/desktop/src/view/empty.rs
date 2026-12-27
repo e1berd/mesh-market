@@ -14,7 +14,7 @@ impl Shell {
         }
         let snapshot = self.session.read(cx).snapshot.clone();
         if !snapshot.devices.is_empty() {
-            let detail = "Перетащите файлы в окно или нажмите «Отправить файлы»";
+            let detail = "Перетащите файлы в окно или нажмите «Файлы»";
             return parts::empty("Файлов пока нет", detail, cx)
                 .children(self.selected.clone().map(|id| {
                     spring_button("send-first", 40., |button| {

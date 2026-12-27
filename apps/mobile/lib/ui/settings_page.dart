@@ -5,6 +5,13 @@ import '../app/settings.dart';
 import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
+import 'widgets/button_group.dart';
+
+const _modes = <(ThemeMode, String)>[
+  (.system, 'Система'),
+  (.light, 'Светлая'),
+  (.dark, 'Тёмная'),
+];
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key, required this.me});
@@ -25,33 +32,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .stretch,
-    spacing: 16,
-    children: [
-      Text('Имя устройства', style: context.type.titleMediumEmphasized),
-      TextField(
-        controller: _name,
-        textInputAction: .done,
-        decoration: const InputDecoration(
-          helperText: 'Так вас видят другие устройства',
+  Widget build(BuildContext context) {
+    final selected = ref.watch(themeModeProvider).value ?? .system;
+    return Column(
+      crossAxisAlignment: .stretch,
+      spacing: 16,
+      children: [
+        Text('Имя устройства', style: context.type.titleMediumEmphasized),
+        TextField(
+          controller: _name,
+          textInputAction: .done,
+          decoration: const InputDecoration(
+            helperText: 'Так вас видят другие устройства',
+          ),
+          onSubmitted: _rename,
         ),
-        onSubmitted: _rename,
-      ),
-      Text('Тема', style: context.type.titleMediumEmphasized),
-      SegmentedButton<ThemeMode>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: .system, label: Text('Система')),
-          ButtonSegment(value: .light, label: Text('Светлая')),
-          ButtonSegment(value: .dark, label: Text('Тёмная')),
-        ],
-        selected: {ref.watch(themeModeProvider).value ?? .system},
-        onSelectionChanged: (selection) =>
-            ref.read(themeModeProvider.notifier).select(selection.single),
-      ),
-    ],
-  );
+        Text('Тема', style: context.type.titleMediumEmphasized),
+        ButtonGroup(
+          buttons: [
+            for (final (mode, label) in _modes)
+              GroupButton(
+                label: label,
+                isSelected: mode == selected,
+                onPressed: () =>
+                    ref.read(themeModeProvider.notifier).select(mode),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   void _rename(String value) {
     final name = value.trim();

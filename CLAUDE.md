@@ -54,8 +54,18 @@ corner radii ~28px, stadium buttons), bold and large emphasized type, spring mot
 - Sizes go through `apps/desktop/src/scale.rs`, never raw `px`: `ui` for geometry, `text` for type,
   `around_text` for boxes that hold text. The root font size carries both user scales.
 - Menus are ours (`view/menu.rs`); the gpui-component dropdowns were rejected by the user.
+- Related choices and actions form one connected button group (`view/group.rs`, on mobile
+  `widgets/button_group.dart`): full corners at both ends, small corners at the joints.
 - Action buttons go through `spring_button`. Colors live only in `apps/desktop/themes/hopline.json`.
 - `apps/desktop/fonts` are static cuts of Roboto Flex (SIL OFL), renamed to `Hopline Text/Display`.
+
+## Transfer screen
+One screen for sending, receiving and the result, in both apps: a ring that closes, then a shape that
+springs into a check mark (`view/hero.rs`, `widgets/transfer_hero.dart`, same numbers in both).
+- Mobile opens it after the user sends or accepts; a trusted device's files never open it by themselves.
+- Desktop opens it only by clicking a row.
+- Speed and duration are measured once, in `crates/core/src/pace.rs`.
+- A text travels as a transfer with `is_text`; never show its staged file name.
 
 ## Logs
 - The desktop hides `iroh::protocol` warnings by default. "accepting failed: authentication failed" is

@@ -39,6 +39,9 @@ impl Content {
     fn title(&self) -> String {
         match self {
             Self::PairRequest(request) => format!("{} хочет подключиться", request.name),
+            Self::Invite(invite) if invite.text_preview.is_some() => {
+                format!("{} отправляет текст", invite.sender)
+            }
             Self::Invite(invite) => {
                 let what = match invite.file_names.as_slice() {
                     [only] => only.clone(),
@@ -54,7 +57,10 @@ impl Content {
             Self::PairRequest(request) => {
                 format!("На другом экране должен быть код {}", request.code)
             }
-            Self::Invite(invite) => format::bytes(invite.total_bytes),
+            Self::Invite(invite) => match &invite.text_preview {
+                Some(preview) => format::first_line(preview),
+                None => format::bytes(invite.total_bytes),
+            },
         }
     }
 }
@@ -149,7 +155,7 @@ impl Shell {
                             .font_weight(FontWeight::BOLD)
                             .child(banner.content.title()),
                     )
-                    .child(banner.content.detail()),
+                    .child(div().max_w_full().truncate().child(banner.content.detail())),
             )
             .children(self.banner_actions(banner, cx))
     }

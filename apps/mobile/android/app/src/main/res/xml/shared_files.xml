@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="received" path="Download/Hopline/" />
+    <external-files-path name="own" path="Hopline/" />
+    <files-path name="internal" path="Hopline/" />
+</paths>

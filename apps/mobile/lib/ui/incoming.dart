@@ -35,16 +35,11 @@ class Incoming extends ConsumerWidget {
         _IncomingCard(
           key: ValueKey('invite-${invite.id}'),
           icon: Icons.south_rounded,
-          title: invite.fileNames.isEmpty
-              ? 'Входящие файлы'
-              : formatTitle(invite.fileNames),
-          detail:
-              '${invite.sender} · ${formatFiles(invite.fileCount)}'
-              ' · ${formatBytes(invite.totalBytes)}',
+          title: invite.title,
+          detail: invite.detail,
           acceptLabel: 'Принять',
           declineLabel: 'Отклонить',
-          onAccept: () =>
-              ref.run((node) => node.acceptInvite(inviteId: invite.id)),
+          onAccept: () => ref.accept(invite.id),
           onDecline: () =>
               ref.run((node) => node.declineInvite(inviteId: invite.id)),
         ),

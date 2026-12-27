@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app/theme.dart';
 import '../bridge/api/model.dart';
 import 'actions.dart';
+import 'this_device.dart';
+import 'widgets/button_group.dart';
 import 'widgets/message_state.dart';
-import 'widgets/modifiers.dart';
 import 'widgets/shape_badge.dart';
 import 'widgets/tile_group.dart';
 
@@ -19,7 +20,7 @@ class DevicesPage extends ConsumerWidget {
     crossAxisAlignment: .stretch,
     spacing: 28,
     children: [
-      _ThisDevice(me: snapshot.me),
+      ThisDevice(me: snapshot.me),
       if (snapshot.nearby.isNotEmpty)
         TileGroup(
           title: 'Рядом',
@@ -60,10 +61,24 @@ class DevicesPage extends ConsumerWidget {
                 ),
                 title: device.name,
                 detail: device.online
-                    ? 'В сети · нажмите, чтобы отправить'
-                    : 'Не в сети',
+                    ? 'В сети'
+                    : 'Не в сети, файлы уйдут позже',
                 trailing: _DeviceMenu(device: device),
-                onTap: () => ref.pickAndSend(device.id),
+                footer: ButtonGroup(
+                  buttons: [
+                    GroupButton(
+                      label: 'Файлы',
+                      icon: Icons.north_rounded,
+                      isFilled: true,
+                      onPressed: () => ref.pickAndSend(device.id),
+                    ),
+                    GroupButton(
+                      label: 'Текст',
+                      icon: Icons.chat_outlined,
+                      onPressed: () => ref.compose(device),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -71,67 +86,10 @@ class DevicesPage extends ConsumerWidget {
   );
 }
 
-IconData _iconFor(DeviceKind kind) => switch (kind) {
+IconData iconFor(DeviceKind kind) => switch (kind) {
   .phone => Icons.smartphone_rounded,
   .computer => Icons.laptop_mac_rounded,
 };
-
-class _ThisDevice extends StatelessWidget {
-  const _ThisDevice({required this.me});
-
-  final Identity me;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return MergeSemantics(
-      child: Semantics(
-        container: true,
-        child:
-            Row(
-                  spacing: 20,
-                  children: [
-                    ShapeBadge(
-                      icon: _iconFor(me.kind),
-                      size: 88,
-                      shape: MaterialShapeBorder(
-                        shape: MaterialShapes.cookie12Sided,
-                      ),
-                      color: colors.primary,
-                      onColor: colors.onPrimary,
-                    ),
-                    Column(
-                      crossAxisAlignment: .start,
-                      children: [
-                        Text(
-                          me.name,
-                          maxLines: 2,
-                          overflow: .ellipsis,
-                          style: context.type.headlineSmallEmphasized?.copyWith(
-                            color: colors.onPrimaryContainer,
-                          ),
-                        ),
-                        Text(
-                          'Это устройство',
-                          style: context.type.bodyLarge?.copyWith(
-                            color: colors.onPrimaryContainer,
-                          ),
-                        ),
-                      ],
-                    ).expanded(),
-                  ],
-                )
-                .padding(all: 24)
-                .background(
-                  colors.primaryContainer,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: .all(.circular(44)),
-                  ),
-                ),
-      ),
-    );
-  }
-}
 
 class _DeviceBadge extends StatelessWidget {
   const _DeviceBadge({required this.kind, required this.isActive});
@@ -143,7 +101,7 @@ class _DeviceBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return ShapeBadge(
-      icon: _iconFor(kind),
+      icon: iconFor(kind),
       shape: MaterialShapeBorder(
         shape: isActive ? MaterialShapes.cookie4Sided : MaterialShapes.circle,
       ),
