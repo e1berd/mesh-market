@@ -88,7 +88,10 @@ springs into a check mark (`view/hero.rs`, `widgets/transfer_hero.dart`, same nu
 ## Logs
 - The desktop hides `iroh::protocol` warnings by default. "accepting failed: authentication failed" is
   a late handshake retransmission for a connection this side already dropped, not a pairing failure.
+  `zbus::proxy` warnings about a missing portal request object are hidden too: the desktop portal has
+  already closed the request.
   Run with `RUST_LOG=warn` to see everything.
+- "The relay is rate-limiting this endpoint" means data is going through the public relay, not directly.
 
 ## Sync rules (when it is built)
 Known failures of the old engine that must not return: a missing folder read as mass deletion,

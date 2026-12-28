@@ -23,7 +23,8 @@ use crate::settings::Settings;
 use crate::tray::TrayCommand;
 use crate::view::Shell;
 
-const DEFAULT_LOG_FILTER: &str = "warn,iroh::protocol=error,gpui::text_system=error";
+const DEFAULT_LOG_FILTER: &str =
+    "warn,iroh::protocol=error,gpui::text_system=error,zbus::proxy=error";
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
